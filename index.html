@@ -42,7 +42,7 @@ input,select{font-family:inherit;font-size:15px}
 .home-grid span{color:var(--d-muted);font-size:15px}
 
 /* ---------- JUGE (iPad) ---------- */
-.juge{height:100%;display:flex;flex-direction:column;background:var(--d-bg);color:var(--d-text);--tg:clamp(42px,4.7vw,72px);user-select:none;-webkit-user-select:none}
+.juge{height:100%;display:flex;flex-direction:column;background:var(--d-bg);color:var(--d-text);--nl:5;--tg:min(clamp(42px,4.7vw,72px),calc((100vh - 90px) / var(--nl) - 34px));user-select:none;-webkit-user-select:none}
 .j-top{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 22px;background:var(--d-bar);border-bottom:1px solid #243244}
 .j-top .t1{font-size:20px;font-weight:700}
 .j-top .t2{font-size:14px;color:var(--d-muted)}
@@ -86,7 +86,18 @@ input,select{font-family:inherit;font-size:15px}
   .lane{grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"num who right" "num tg miss";row-gap:8px}
   .right{min-width:230px}
   .juge{--tg:clamp(46px,8.6vw,78px)}
+  .juge.dense{--tg:clamp(40px,7vw,64px)}
 }
+/* plus de 5 couloirs sur un iPad : tout est un peu plus compact */
+.juge.dense .lanes{gap:6px;padding:8px 12px}
+.juge.dense .lane{padding:4px 10px;border-radius:14px}
+.juge.dense .lane .n{font-size:28px}
+.juge.dense .who-row,.juge.dense .who .add,.juge.dense .miss .m-minus,.juge.dense .miss .m-plus,.juge.dense .right .fin{min-height:46px;height:46px}
+.juge.dense .who-row{height:auto}
+.juge.dense .who .serie{font-size:12px}
+.juge.dense .score{min-height:46px}
+.juge.dense .score b{font-size:clamp(40px,6vh,72px)}
+.juge.dense .after button{min-height:36px}
 /* sélecteur de tireur */
 .overlay{position:fixed;inset:0;background:rgba(5,8,12,.8);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
 .sheet{width:min(1040px,100%);max-height:100%;padding:24px;border-radius:24px;background:var(--d-card);color:var(--d-text);display:flex;flex-direction:column;gap:18px}
@@ -113,20 +124,21 @@ input,select{font-family:inherit;font-size:15px}
 .p-top .meta{font-size:2.2vh;color:var(--d-muted);display:flex;gap:2vw;align-items:center}
 .p-top button{background:transparent;border:1px solid var(--d-line);color:var(--d-muted);border-radius:8px;padding:6px 12px;font-size:14px}
 .p-cols{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:1.5vw;padding:1.5vh 1.5vw;min-height:0}
-.p-col{display:flex;flex-direction:column;gap:1vh;min-height:0}
-.p-col h2{margin:0;font-family:var(--num);font-size:3.4vh;color:var(--d-muted);font-weight:700}
-.p-lane{flex:1;min-height:0;display:grid;grid-template-columns:3vw minmax(0,1fr) auto minmax(13vw,auto);align-items:center;gap:1.2vw;padding:0 1.2vw;border-radius:1.4vh;background:var(--d-card)}
-.p-lane .n{font-family:var(--num);font-size:4.4vh;color:#6f8399;font-weight:700;text-align:center}
-.p-lane .nm{font-size:3.4vh;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p-lane .nm small{display:block;white-space:normal;font-size:2vh;color:var(--d-muted);font-weight:500}
-.p-dots{display:flex;gap:.6vw}
-.p-dot{width:4.6vh;height:4.6vh;border-radius:50%;background:#05080c;border:.5vh solid #3d5068}
+.p-cols{--kw:1;--kh:1;--kd:1}
+.p-col{display:flex;flex-direction:column;gap:calc(1vh * var(--kh));min-height:0}
+.p-col h2{margin:0;font-family:var(--num);font-size:calc(3.4vh * max(var(--kh), .6));color:var(--d-muted);font-weight:700}
+.p-lane{flex:1;min-height:0;display:grid;grid-template-columns:calc(3vw * var(--kw)) minmax(0,1fr) auto minmax(calc(13vw * var(--kw)),auto);align-items:center;gap:calc(1.2vw * var(--kw));padding:0 calc(1.2vw * var(--kw));border-radius:1.4vh;background:var(--d-card)}
+.p-lane .n{font-family:var(--num);font-size:calc(4.4vh * var(--kd));color:#6f8399;font-weight:700;text-align:center}
+.p-lane .nm{font-size:calc(3.4vh * var(--kd));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-lane .nm small{display:block;white-space:normal;font-size:calc(2vh * max(var(--kd), .7));color:var(--d-muted);font-weight:500}
+.p-dots{display:flex;gap:calc(.6vw * var(--kw))}
+.p-dot{width:calc(4.6vh * var(--kd));height:calc(4.6vh * var(--kd));border-radius:50%;background:#05080c;border:calc(.5vh * var(--kd)) solid #3d5068}
 .p-dot.hit{background:#f4f7fa;border-color:#22c55e}
 .p-res{height:82%;border-radius:1.2vh;display:flex;align-items:center;justify-content:center;gap:.6vw;padding:0 1vw}
-.p-res b{font-family:var(--num);font-size:9vh;font-weight:800;line-height:1}
-.p-res i{font-family:var(--num);font-style:normal;font-size:4vh;font-weight:700}
-.p-res.live{background:#141d29;color:var(--d-muted);font-size:2.4vh;flex-direction:column;gap:0}
-.p-res.live b{font-size:5vh;color:var(--d-text)}
+.p-res b{font-family:var(--num);font-size:calc(9vh * var(--kh));font-weight:800;line-height:1}
+.p-res i{font-family:var(--num);font-style:normal;font-size:calc(4vh * var(--kh));font-weight:700}
+.p-res.live{background:#141d29;color:var(--d-muted);font-size:calc(2.4vh * max(var(--kh), .7));flex-direction:column;gap:0}
+.p-res.live b{font-size:calc(5vh * var(--kd));color:var(--d-text)}
 .p-lane.empty{opacity:.35}
 
 /* ---------- ADMIN (PC) ---------- */
@@ -218,10 +230,13 @@ const FIREBASE_CONFIG = {
 };
 
 const ADMINS = ['Florian', 'Emeric', 'Benoit'];
-const POSTES = ['A', 'B'];
+const LETTRES = 'ABCDEFGH';
+const MAX_POSTES = 8, MAX_COULOIRS = 8;
+/* pas de tir actifs (1 iPad par pas de tir), réglés sur le PC */
+const postes = () => LETTRES.slice(0, cfg().nbPostes).split('');
 const BG = ['#c62828', '#d9480f', '#f08c2e', '#f2c230', '#4f9a2a', '#178a45'];
 const FG = ['#ffffff', '#ffffff', '#1b1b1b', '#1b1b1b', '#ffffff', '#ffffff'];
-const DEFAULT_CONFIG = { admin: 'Florian', classe: '', nbSeries: 3, tirsMax: 5 };
+const DEFAULT_CONFIG = { admin: 'Florian', classe: '', nbSeries: 3, tirsMax: 5, nbPostes: 2, nbCouloirs: 5 };
 
 /* ---------------------------------------------------------------------
    Couche de données : Firebase Realtime Database ou stockage local (démo)
@@ -314,7 +329,7 @@ function normLane(l) {
   if (!l || !l.eleveId) return { eleveId: null };
   return { eleveId: l.eleveId, nom: l.nom || '', serie: l.serie || 1, hits: (l.hits || '00000').padEnd(5, '0').slice(0, 5), manques: l.manques || 0, done: !!l.done, tirId: l.tirId || null };
 }
-function lanesOf(p) { const raw = (S.postes && S.postes[p] && S.postes[p].lanes) || {}; return [0, 1, 2, 3, 4].map(i => normLane(raw[i])); }
+function lanesOf(p) { const raw = (S.postes && S.postes[p] && S.postes[p].lanes) || {}; return Array.from({ length: cfg().nbCouloirs }, (_, i) => normLane(raw[i])); }
 const hitsCount = l => (l.hits || '').split('').filter(c => c === '1').length;
 
 /* ---------------------------------------------------------------------
@@ -322,7 +337,7 @@ const hitsCount = l => (l.hits || '').split('').filter(c => c === '1').length;
    --------------------------------------------------------------------- */
 function parseRoute() {
   const h = location.hash.replace('#', '');
-  if (/^juge-[AB]$/.test(h)) return { view: 'juge', poste: h.slice(5) };
+  if (/^juge-[A-H]$/.test(h)) return { view: 'juge', poste: h.slice(5) };
   if (h === 'admin') return { view: 'admin' };
   if (h === 'projection') return { view: 'projection' };
   return { view: 'home' };
@@ -381,14 +396,14 @@ document.addEventListener('focusout', () => setTimeout(() => { if (renderPending
    ACCUEIL
    --------------------------------------------------------------------- */
 function viewHome() {
+  const c = cfg();
   return `<div class="home">
     <h1>BIATHLON SCORE · EPS</h1>
     <p>Choisissez l’écran de cet appareil</p>
     <div class="home-grid">
-      <a href="#juge-A"><b>iPad A</b><span>Juge du pas de tir A · 5 couloirs</span></a>
-      <a href="#juge-B"><b>iPad B</b><span>Juge du pas de tir B · 5 couloirs</span></a>
+      ${postes().map(p => `<a href="#juge-${p}"><b>iPad ${p}</b><span>Juge du pas de tir ${p} · ${c.nbCouloirs} couloirs</span></a>`).join('')}
       <a href="#admin"><b>PC admin</b><span>Réglages de séance, historique, élèves</span></a>
-      <a href="#projection"><b>Projection</b><span>Scores des 2 iPad en direct, écran géant</span></a>
+      <a href="#projection"><b>Projection</b><span>Scores des ${c.nbPostes} pas de tir en direct, écran géant</span></a>
     </div>
   </div>`;
 }
@@ -398,7 +413,10 @@ function viewHome() {
    --------------------------------------------------------------------- */
 function viewJuge() {
   const c = cfg(), p = route.poste, lanes = lanesOf(p);
-  let h = `<div class="juge">
+  if (S.loaded.config && !postes().includes(p)) return `<div class="home"><h1>PAS DE TIR ${p} NON ACTIVÉ</h1>
+    <p>Le PC admin a réglé ${c.nbPostes} pas de tir (${postes().join(', ')}). Ajoutez-en un dans l’onglet Séance du PC, ou choisissez un autre iPad.</p>
+    <div class="home-grid">${postes().map(q => `<a href="#juge-${q}"><b>iPad ${q}</b><span>Pas de tir ${q}</span></a>`).join('')}</div></div>`;
+  let h = `<div class="juge ${lanes.length > 5 ? 'dense' : ''}" style="--nl:${lanes.length}">
     <div class="j-top">
       <div><div class="t1">Pas de tir ${p} · Classe ${esc(c.classe || '—')}</div><div class="t2">Séance gérée par ${esc(c.admin)}</div></div>
       <div class="pill">SÉRIES <b>${c.nbSeries}</b> · TIRS AUTORISÉS <b>${c.tirsMax}</b></div>
@@ -442,7 +460,7 @@ function laneRow(l, i, c) {
 
 function pickerView(c) {
   const used = {};
-  POSTES.forEach(p => lanesOf(p).forEach(l => { if (l.eleveId) used[l.eleveId] = true; }));
+  Object.values(S.postes || {}).forEach(po => Object.values((po && po.lanes) || {}).forEach(l => { if (l && l.eleveId) used[l.eleveId] = true; }));
   /* séries déjà faites : aujourd'hui (gros chiffre) et sur tout le cycle */
   const day = {}, cycle = {}, d0 = today();
   Object.values(S.tirs || {}).forEach(t => { cycle[t.eleveId] = (cycle[t.eleveId] || 0) + 1; if (t.date === d0) day[t.eleveId] = (day[t.eleveId] || 0) + 1; });
@@ -531,8 +549,11 @@ function viewProjection() {
   const c = cfg(), now = new Date();
   let h = `<div class="proj"><div class="p-top"><h1>BIATHLON SCORE · ${esc(c.classe || '')}</h1>
     <div class="meta"><span>${c.nbSeries} série${c.nbSeries > 1 ? 's' : ''} · ${c.tirsMax} tirs pour 5 cibles</span><span>${now.getHours()}h${pad(now.getMinutes())}</span>
-    <button data-act="fullscreen">Plein écran</button></div></div><div class="p-cols">`;
-  POSTES.forEach(p => {
+    <button data-act="fullscreen">Plein écran</button></div></div>`;
+  const P = postes(), cols = P.length <= 3 ? P.length : Math.ceil(P.length / 2), rows = Math.ceil(P.length / cols);
+  const kw = Math.min(1, 2 / cols), kh = Math.min(1, 5 / (c.nbCouloirs * rows));
+  h += `<div class="p-cols" style="grid-template-columns:repeat(${cols},minmax(0,1fr));--kw:${kw};--kh:${kh};--kd:${Math.min(kw, kh)}">`;
+  P.forEach(p => {
     h += `<div class="p-col"><h2>PAS DE TIR ${p}</h2>`;
     lanesOf(p).forEach((l, i) => {
       if (!l.eleveId) { h += `<div class="p-lane empty"><div class="n">${i + 1}</div><div class="nm">—</div><div></div><div></div></div>`; return; }
@@ -586,8 +607,16 @@ function adminSeance(c) {
     <div class="card hl"><h3>Tirs autorisés pour blanchir les 5 cibles</h3><div class="stepper">
       <button data-act="step" data-k="tirsMax" data-d="-1" aria-label="Un tir de moins">−</button><b>${c.tirsMax}</b>
       <button data-act="step" data-k="tirsMax" data-d="1" aria-label="Un tir de plus">+</button><span>tirs (5 = pas de balle de réserve)</span></div></div>
+    <div class="card hl"><h3>Pas de tir · 1 iPad par pas de tir</h3><div class="stepper">
+      <button data-act="step" data-k="nbPostes" data-d="-1" aria-label="Un pas de tir de moins">−</button><b>${c.nbPostes}</b>
+      <button data-act="step" data-k="nbPostes" data-d="1" aria-label="Un pas de tir de plus">+</button><span>iPad (${postes().join(', ')})</span></div></div>
+    <div class="card hl"><h3>Couloirs par pas de tir</h3><div class="stepper">
+      <button data-act="step" data-k="nbCouloirs" data-d="-1" aria-label="Un couloir de moins">−</button><b>${c.nbCouloirs}</b>
+      <button data-act="step" data-k="nbCouloirs" data-d="1" aria-label="Un couloir de plus">+</button><span>tireurs par iPad · <b style="font-size:inherit;font-family:inherit">${c.nbPostes * c.nbCouloirs}</b> en tout</span></div></div>
+    <div class="card"><h3>Liens des iPad</h3><div class="chips">${postes().map(p => `<a class="btn" href="#juge-${p}" target="_blank" rel="noopener">iPad ${p}</a>`).join('')}</div>
+      <p class="note">Ouvrez <b>…/biathlonscore/#juge-A</b>, <b>#juge-B</b>, <b>#juge-C</b>… sur chaque iPad.</p></div>
   </div>${finSeance(c)}<div class="two"><div class="postes">`;
-  POSTES.forEach(p => {
+  postes().forEach(p => {
     const lanes = lanesOf(p);
     h += `<div class="card"><div class="cls-h"><h3>iPad ${p} · pas de tir ${p}</h3><button class="btn sm danger" data-act="clearPoste" data-p="${p}">Vider le poste</button></div><div class="mini">`;
     lanes.forEach((l, i) => {
@@ -616,7 +645,7 @@ function finSeance(c) {
     <button class="btn primary" data-act="endSeance">Terminer la séance</button></div>
     <p class="note" style="font-size:14px;color:var(--ink)"><b>${nSeries}</b> série(s) enregistrée(s) · <b>${els.length - absents.length}</b> / ${els.length} élèves ont tiré.</p>
     ${absents.length && absents.length < els.length ? `<p class="note">Pas encore tiré : ${absents.map(e => esc(nameOf(e.id))).join(', ')}</p>` : ''}
-    <p class="note">Les scores sont enregistrés dans l’historique au fur et à mesure. « Terminer la séance » libère les 2 iPad ; la prochaine séance repartira de zéro sur les iPad et s’ajoutera à l’historique du cycle.</p></div>`;
+    <p class="note">Les scores sont enregistrés dans l’historique au fur et à mesure. « Terminer la séance » libère tous les iPad ; la prochaine séance repartira de zéro sur les iPad et s’ajoutera à l’historique du cycle.</p></div>`;
 }
 
 function adminHisto(c) {
@@ -703,7 +732,7 @@ function adminExport(c) {
     <div class="card"><h3>Bilan par élève</h3><p class="note">Une ligne par élève : séries, moyenne /5, % cibles blanchies, précision, moyenne de la 1re et de la dernière séance.</p>
       <div class="chips"><button class="btn primary" data-act="csvBilan" data-v="">Toutes les classes</button>${cls.map(k => `<button class="btn" data-act="csvBilan" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>
     <div class="card"><h3>Liens des écrans</h3><p class="note">À ouvrir sur chaque appareil (ou depuis la page d’accueil).</p>
-      <div class="chips"><a class="btn" href="#juge-A">iPad A</a><a class="btn" href="#juge-B">iPad B</a><a class="btn" href="#projection" target="_blank" rel="noopener">Projection</a><a class="btn" href="#">Accueil</a></div></div>
+      <div class="chips">${postes().map(p => `<a class="btn" href="#juge-${p}">iPad ${p}</a>`).join('')}<a class="btn" href="#projection" target="_blank" rel="noopener">Projection</a><a class="btn" href="#">Accueil</a></div></div>
   </div>`;
 }
 
@@ -745,18 +774,33 @@ const ADMIN = {
   setAdmin(d) { DB.update('config', { admin: d.v });},
   setClasse(d) {
     const c = cfg(); if (c.classe === d.v) return;
-    const busy = POSTES.some(p => lanesOf(p).some(l => l.eleveId));
-    if (busy && !confirm('Des tireurs sont encore sur les iPad. Vider les deux postes et passer en ' + d.v + ' ?')) return;
+    const busy = postes().some(p => lanesOf(p).some(l => l.eleveId));
+    if (busy && !confirm('Des tireurs sont encore sur les iPad. Vider tous les pas de tir et passer en ' + d.v + ' ?')) return;
     if (busy) DB.remove('postes');
     DB.update('config', { classe: d.v }); U.histClasse = null;
   },
   step(d) {
-    const c = cfg(), lim = d.k === 'nbSeries' ? [1, 10] : [5, 10];
-    DB.update('config', { [d.k]: Math.min(lim[1], Math.max(lim[0], c[d.k] + (+d.d))) });
+    const c = cfg(), lim = { nbSeries: [1, 10], tirsMax: [5, 10], nbPostes: [1, MAX_POSTES], nbCouloirs: [1, MAX_COULOIRS] }[d.k];
+    const v = Math.min(lim[1], Math.max(lim[0], c[d.k] + (+d.d)));
+    if (v === c[d.k]) return toast(d.k === 'nbPostes' ? `Entre 1 et ${MAX_POSTES} pas de tir` : d.k === 'nbCouloirs' ? `Entre 1 et ${MAX_COULOIRS} couloirs par iPad` : 'Limite atteinte');
+    /* réduction : vérifier qu'aucun tireur n'est sur un pas de tir ou un couloir qui disparaît */
+    const upd = {};
+    if (d.k === 'nbPostes' && v < c.nbPostes) {
+      const p = LETTRES[v], busy = lanesOf(p).filter(l => l.eleveId).length;
+      if (busy && !confirm(`${busy} tireur(s) sur le pas de tir ${p}. Le retirer quand même ? (les scores déjà envoyés sont conservés)`)) return;
+      upd['postes/' + p] = null;
+    }
+    if (d.k === 'nbCouloirs' && v < c.nbCouloirs) {
+      const busy = postes().filter(p => lanesOf(p)[v].eleveId);
+      if (busy.length && !confirm(`Le couloir ${v + 1} est occupé (iPad ${busy.join(', ')}). Le retirer quand même ? (les scores déjà envoyés sont conservés)`)) return;
+      postes().forEach(p => { upd[`postes/${p}/lanes/${v}`] = null; });
+    }
+    Object.keys(upd).forEach(k => DB.remove(k));
+    DB.update('config', { [d.k]: v });
   },
   endSeance() {
-    const open = POSTES.reduce((n, p) => n + lanesOf(p).filter(l => l.eleveId && !l.done && (hitsCount(l) + l.manques) > 0).length, 0);
-    const msg = open ? open + ' tireur(s) ont une série commencée mais pas terminée : elle ne sera pas enregistrée.\n\nTerminer quand même la séance ?' : 'Terminer la séance ? Les 2 iPad seront libérés. Tous les scores restent dans l’historique.';
+    const open = postes().reduce((n, p) => n + lanesOf(p).filter(l => l.eleveId && !l.done && (hitsCount(l) + l.manques) > 0).length, 0);
+    const msg = open ? open + ' tireur(s) ont une série commencée mais pas terminée : elle ne sera pas enregistrée.\n\nTerminer quand même la séance ?' : 'Terminer la séance ? Tous les iPad seront libérés. Tous les scores restent dans l’historique.';
     if (!confirm(msg)) return;
     DB.remove('postes'); toast('Séance terminée : scores archivés dans l’historique du cycle');
   },
