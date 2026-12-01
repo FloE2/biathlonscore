@@ -40,6 +40,9 @@ input,select{font-family:inherit;font-size:15px}
 .home-grid a:hover{border-color:var(--blue)}
 .home-grid b{font-size:24px}
 .home-grid span{color:var(--d-muted);font-size:15px}
+.home-grid a.busy{opacity:.45;border-style:dashed}
+.home-grid a.busy span{color:#ff8a80}
+.lock .btn-take{margin-top:28px;padding:14px 22px;border-radius:12px;border:2px solid #ff8a80;background:transparent;color:#ffd5d5;font-size:16px;font-weight:600}
 
 /* ---------- JUGE (iPad) ---------- */
 .juge{height:100%;display:flex;flex-direction:column;background:var(--d-bg);color:var(--d-text);--nl:5;--tg:min(clamp(42px,4.7vw,72px),calc((100vh - 90px) / var(--nl) - 34px));user-select:none;-webkit-user-select:none}
@@ -281,6 +284,8 @@ const LocalDB = (() => {
     update(path, obj) { return write(t => Object.keys(obj).forEach(k => put(t, path + '/' + k, obj[k]))); },
     push(path, v) { const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); write(t => put(t, path + '/' + k, v)); return k; },
     remove(path) { return write(t => put(t, path, null)); },
+    claim(path, v) { return write(t => put(t, path, v)); },
+    release(path) { return write(t => put(t, path, null)); },
     onConnected(cb) { cb(true); }
   };
 })();
@@ -295,6 +300,9 @@ function makeFireDB() {
     update(path, obj) { return db.ref(path).update(obj).catch(fail); },
     push(path, v) { const r = db.ref(path).push(); r.set(v).catch(fail); return r.key; },
     remove(path) { return db.ref(path).remove().catch(fail); },
+    /* occupation d'un pas de tir : libérée automatiquement si l'iPad se déconnecte */
+    claim(path, v) { const r = db.ref(path); r.onDisconnect().remove(); return r.set(v).catch(fail); },
+    release(path) { const r = db.ref(path); r.onDisconnect().cancel(); return r.remove().catch(fail); },
     onConnected(cb) { db.ref('.info/connected').on('value', s => cb(!!s.val())); }
   };
 }
@@ -303,7 +311,20 @@ function makeFireDB() {
    État
    --------------------------------------------------------------------- */
 let DB = null;
-const S = { config: { ...DEFAULT_CONFIG }, eleves: {}, postes: {}, tirs: {}, connected: false, loaded: {} };
+const S = { config: { ...DEFAULT_CONFIG }, eleves: {}, postes: {}, tirs: {}, occ: {}, connected: false, loaded: {} };
+/* identifiant de cet appareil (un par onglet) pour qu'un pas de tir ne soit ouvert que sur un seul iPad */
+const DEV = (() => { try { let d = sessionStorage.getItem('biathlon-dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('biathlon-dev', d); } return d; } catch (e) { return Math.random().toString(36).slice(2, 10); } })();
+let claimed = null;
+const occOther = p => { const o = S.occ && S.occ[p]; return !!(o && o.dev && o.dev !== DEV); };
+function ensureClaim() {
+  if (!DB || !S.loaded.occ || !S.connected) return;
+  if (claimed && (route.view !== 'juge' || route.poste !== claimed)) { const old = claimed; claimed = null; if (!occOther(old)) DB.release('occupants/' + old); return ensureClaim(); }
+  if (route.view !== 'juge' || !postes().includes(route.poste)) return;
+  const p = route.poste, o = S.occ[p];
+  if (!o || (o.dev === DEV && claimed !== p)) { claimed = p; DB.claim('occupants/' + p, { dev: DEV, ts: Date.now() }); }
+  else if (o.dev !== DEV && claimed === p) claimed = null; /* un autre iPad a pris la main */
+}
+window.addEventListener('pagehide', () => { if (claimed && DB && !occOther(claimed)) DB.release('occupants/' + claimed); });
 const U = { tab: 'seance', histClasse: null, fiche: null, editId: null, picker: null, flash: {}, importClasse: '' };
 let route = { view: 'home' };
 
@@ -370,7 +391,7 @@ function parseRoute() {
   if (h === 'projection') return { view: 'projection' };
   return { view: 'home' };
 }
-window.addEventListener('hashchange', () => { route = parseRoute(); U.picker = null; render(); if (route.view === 'juge') keepAwake(); });
+window.addEventListener('hashchange', () => { route = parseRoute(); U.picker = null; ensureClaim(); render(); if (route.view === 'juge') keepAwake(); });
 
 function banner(html, err) { const b = document.getElementById('banner'); b.className = html ? 'banner' + (err ? ' err' : '') : ''; b.innerHTML = html || ''; }
 
@@ -391,8 +412,9 @@ function start() {
 }
 
 function subscribe() {
-  DB.onConnected(c => { S.connected = c; render(); });
-  DB.watch('config', v => { S.config = v || {}; S.loaded.config = true; render(); });
+  DB.onConnected(c => { S.connected = c; if (!c) claimed = null; ensureClaim(); render(); });
+  DB.watch('occupants', v => { S.occ = v || {}; S.loaded.occ = true; ensureClaim(); render(); });
+  DB.watch('config', v => { S.config = v || {}; S.loaded.config = true; ensureClaim(); render(); });
   DB.watch('eleves', v => { S.eleves = v || {}; computeNames(); S.loaded.eleves = true; render(); });
   DB.watch('postes', v => { S.postes = v || {}; render(); });
   DB.watch('tirs', v => {
@@ -429,7 +451,7 @@ function viewHome() {
     <h1>BIATHLON SCORE · EPS</h1>
     <p>Choisissez l’écran de cet appareil</p>
     <div class="home-grid">
-      ${postes().map(p => `<a href="#juge-${p}"><b>iPad ${p}</b><span>Cibles ${rangeOf(p)}</span></a>`).join('')}
+      ${postes().map(p => `<a href="#juge-${p}" class="${occOther(p) ? 'busy' : ''}"><b>iPad ${p}</b><span>${occOther(p) ? 'Déjà ouvert sur un autre iPad' : 'Cibles ' + rangeOf(p)}</span></a>`).join('')}
       <a href="#admin"><b>PC admin</b><span>Réglages de séance, historique, élèves</span></a>
       <a href="#projection"><b>Projection</b><span>Scores des ${c.nbPostes} pas de tir en direct, écran géant</span></a>
     </div>
@@ -444,6 +466,13 @@ function viewJuge() {
   if (S.loaded.config && !postes().includes(p)) return `<div class="home"><h1>PAS DE TIR ${p} NON ACTIVÉ</h1>
     <p>Le PC admin a réglé ${c.nbPostes} pas de tir (${postes().join(', ')}). Ajoutez-en un dans l’onglet Séance du PC, ou choisissez un autre iPad.</p>
     <div class="home-grid">${postes().map(q => `<a href="#juge-${q}"><b>iPad ${q}</b><span>Pas de tir ${q}</span></a>`).join('')}</div></div>`;
+  if (occOther(p)) {
+    const libres = postes().filter(q => q !== p && !occOther(q));
+    return `<div class="home lock"><h1>CIBLES ${rangeOf(p)} DÉJÀ PRISES</h1>
+      <p>L’iPad ${p} est déjà ouvert sur un autre appareil. ${libres.length ? 'Choisissez un pas de tir libre :' : 'Aucun autre pas de tir n’est libre.'}</p>
+      <div class="home-grid">${libres.map(q => `<a href="#juge-${q}"><b>iPad ${q}</b><span>Cibles ${rangeOf(q)}</span></a>`).join('')}</div>
+      <button class="btn-take" data-act="takeover">Prendre la main ici (si l’autre iPad est en panne)</button></div>`;
+  }
   let h = `<div class="juge ${lanes.length > 5 ? 'dense' : ''}" style="--nl:${lanes.length}">
     <div class="j-top">
       <div><div class="t1">iPad ${p} · cibles ${rangeOf(p)} · Classe ${esc(c.classe || '—')}</div><div class="t2">Séance gérée par ${esc(c.admin)}</div></div>
@@ -536,6 +565,10 @@ function addShot(i, ch) {
 }
 function flushPend() { if (!PEND) return; clearTimeout(PEND.t); const p = PEND; PEND = null; if (p.p === route.poste) addShot(p.i, String(p.j)); render(); }
 const JUGE = {
+  takeover() {
+    if (!confirm('L’autre iPad ne pourra plus saisir sur ces cibles. Prendre la main sur cet iPad ?')) return;
+    claimed = route.poste; DB.claim('occupants/' + route.poste, { dev: DEV, ts: Date.now() });
+  },
   pick(d) { U.picker = +d.i; render(); },
   closePicker() { U.picker = null; render(); },
   choose(d) {
@@ -663,7 +696,7 @@ function adminSeance(c) {
     <div class="card hl"><h3>Numéro de la 1re cible</h3><div class="stepper">
       <button data-act="step" data-k="premierNum" data-d="-1" aria-label="Numéro précédent">−</button><input id="premierNum" type="number" min="1" max="99" value="${+c.premierNum || 16}" aria-label="Numéro de la 1re cible">
       <button data-act="step" data-k="premierNum" data-d="1" aria-label="Numéro suivant">+</button><span>${postes().map(p => `iPad ${p} : ${rangeOf(p)}`).join(' · ')}</span></div></div>
-    <div class="card"><h3>Liens des iPad</h3><div class="chips">${postes().map(p => `<a class="btn" href="#juge-${p}" target="_blank" rel="noopener">iPad ${p}</a>`).join('')}</div>
+    <div class="card"><h3>Liens des iPad</h3><div class="chips">${postes().map(p => `<a class="btn" href="#juge-${p}" target="_blank" rel="noopener" title="${S.occ[p] ? 'ouvert sur un iPad' : 'libre'}">${S.occ[p] ? '🟢' : '⚪'} iPad ${p}</a>`).join('')}</div>
       <p class="note">Ouvrez <b>…/biathlonscore/#juge-A</b>, <b>#juge-B</b>, <b>#juge-C</b>… sur chaque iPad.</p></div>
   </div>${finSeance(c)}<div class="two"><div class="postes">`;
   postes().forEach(p => {
