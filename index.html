@@ -51,7 +51,7 @@ input,select{font-family:inherit;font-size:15px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:6px}
 .dot.off{background:#ef4444}
 .lanes{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 16px;min-height:0}
-.lane{flex:1;min-height:0;display:grid;grid-template-columns:30px minmax(170px,1.4fr) auto auto minmax(245px,1fr);grid-template-areas:"num who tg miss right";align-items:center;gap:12px;padding:8px 12px;border-radius:18px;background:var(--d-card)}
+.lane{flex:1;min-height:0;display:grid;grid-template-columns:30px minmax(150px,1.2fr) auto auto minmax(200px,1fr);grid-template-areas:"num who tg cart right";align-items:center;gap:12px;padding:8px 12px;border-radius:18px;background:var(--d-card)}
 .lane .n{grid-area:num;font-family:var(--num);font-size:34px;font-weight:700;color:#6f8399;text-align:center}
 .who{grid-area:who;display:flex;flex-direction:column;gap:6px;min-width:0}
 .who-row{display:flex;min-height:62px;border-radius:14px;background:var(--d-chip);overflow:hidden}
@@ -64,16 +64,25 @@ input,select{font-family:inherit;font-size:15px}
 .tg:active:not(:disabled){transform:scale(.92)}
 .tg.hit{background:#f4f7fa;border:5px solid #22c55e;box-shadow:none}
 .tg svg{width:48%;height:48%}
-.lane.empty .tgs,.lane.empty .miss{opacity:.3}
-.miss{grid-area:miss;display:flex;align-items:center;gap:8px}
-.miss .m-minus{width:44px;height:62px;border-radius:12px;border:2px solid var(--d-line);background:transparent;color:var(--d-text);font-size:26px;font-weight:700}
-.miss .m-plus{height:62px;min-width:100px;padding:0 12px;border-radius:12px;border:0;background:#3a2330;color:#ffd5d5;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
-.miss .m-plus b{font-family:var(--num);font-size:30px}
-.miss .m-plus span{font-size:13px;font-weight:600}
+.tg.pend{background:#cfd8e3;border-color:#9fb0c4;box-shadow:none;transform:scale(.94)}
+.lane.empty .tgs,.lane.empty .cart{opacity:.3}
+/* cartouches : jaune = restante, rouge = tir raté, vide = tir réussi */
+.cart{grid-area:cart;display:flex;align-items:center;gap:10px}
+.cts{display:grid;grid-template-columns:repeat(5,auto);gap:5px 6px;align-content:center}
+.ct{display:block;width:calc(var(--tg) * .3);height:calc(var(--tg) * .78);border-radius:50% 50% 3px 3px / 32% 32% 3px 3px;background:#f2c230;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.ct.hit{background:transparent;box-shadow:none;border:2px solid #3d5068}
+.ct.miss{background:#ef4444;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2)}
+.cts.many .ct{height:calc(var(--tg) * .42)}
+.undo{width:52px;height:52px;flex-shrink:0;border-radius:12px;border:2px solid var(--d-line);background:transparent;color:var(--d-text);font-size:24px;display:flex;align-items:center;justify-content:center}
+.undo:disabled{opacity:.3}
+.j-help{font-size:14px;color:var(--d-muted)}
+.j-help b{color:var(--d-text)}
 .right{grid-area:right;height:100%;min-height:62px;display:flex;align-items:center;gap:10px}
 .right .fin{flex:1;height:62px;border:0;border-radius:14px;background:#16a34a;color:#fff;font-size:20px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
 .right .fin small{font-size:13px;font-weight:500;opacity:.85}
 .right .fin:disabled{background:#26344a;color:#6f8399}
+.right .fin.ready{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}50%{box-shadow:0 0 0 8px rgba(34,197,94,0)}}
 .score{flex:1;min-width:0;height:100%;max-height:120px;min-height:62px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px}
 .score b{font-family:var(--num);font-size:clamp(56px,9.5vh,104px);font-weight:800;line-height:1}
 .score i{font-family:var(--num);font-style:normal;font-size:clamp(26px,3.2vh,40px);font-weight:700}
@@ -83,7 +92,7 @@ input,select{font-family:inherit;font-size:15px}
 .after .corr{border:2px solid #4a6280;background:transparent;color:var(--d-text)}
 .after .nxt{border:0;background:var(--blue);color:#fff}
 @media (max-width:1000px){
-  .lane{grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"num who right" "num tg miss";row-gap:8px}
+  .lane{grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"num who right" "num tg cart";row-gap:8px}
   .right{min-width:230px}
   .juge{--tg:clamp(46px,8.6vw,78px)}
   .juge.dense{--tg:clamp(40px,7vw,64px)}
@@ -92,7 +101,7 @@ input,select{font-family:inherit;font-size:15px}
 .juge.dense .lanes{gap:6px;padding:8px 12px}
 .juge.dense .lane{padding:4px 10px;border-radius:14px}
 .juge.dense .lane .n{font-size:28px}
-.juge.dense .who-row,.juge.dense .who .add,.juge.dense .miss .m-minus,.juge.dense .miss .m-plus,.juge.dense .right .fin{min-height:46px;height:46px}
+.juge.dense .who-row,.juge.dense .who .add,.juge.dense .undo,.juge.dense .right .fin{min-height:46px;height:46px}
 .juge.dense .who-row{height:auto}
 .juge.dense .who .serie{font-size:12px}
 .juge.dense .score{min-height:46px}
@@ -139,6 +148,10 @@ input,select{font-family:inherit;font-size:15px}
 .p-res i{font-family:var(--num);font-style:normal;font-size:calc(4vh * var(--kh));font-weight:700}
 .p-res.live{background:#141d29;color:var(--d-muted);font-size:calc(2.4vh * max(var(--kh), .7));flex-direction:column;gap:0}
 .p-res.live b{font-size:calc(5vh * var(--kd));color:var(--d-text)}
+.p-cts{display:flex;gap:calc(.3vw * var(--kw));margin-top:.4vh}
+.p-cts i{display:block;width:calc(1.1vh * var(--kd));height:calc(2.8vh * var(--kd));border-radius:50% 50% 2px 2px / 30% 30% 2px 2px;background:#f2c230}
+.p-cts i.hit{background:transparent;border:2px solid #3d5068}
+.p-cts i.miss{background:#ef4444}
 .p-lane.empty{opacity:.35}
 
 /* ---------- ADMIN (PC) ---------- */
@@ -327,10 +340,20 @@ const elevesOf = cl => Object.entries(S.eleves || {}).filter(([, e]) => e.classe
 /* couloirs */
 function normLane(l) {
   if (!l || !l.eleveId) return { eleveId: null };
-  return { eleveId: l.eleveId, nom: l.nom || '', serie: l.serie || 1, hits: (l.hits || '00000').padEnd(5, '0').slice(0, 5), manques: l.manques || 0, done: !!l.done, tirId: l.tirId || null };
+  const hits = (l.hits || '00000').padEnd(5, '0').slice(0, 5);
+  /* seq = ordre des tirs : chiffre 0-4 = cible touchée, M = tir raté (reconstruit pour les anciens couloirs) */
+  let seq = typeof l.seq === 'string' ? l.seq : '';
+  if (typeof l.seq !== 'string') { hits.split('').forEach((c, j) => { if (c === '1') seq += j; }); seq += 'M'.repeat(l.manques || 0); }
+  return { eleveId: l.eleveId, nom: l.nom || '', serie: l.serie || 1, hits, seq, manques: (seq.match(/M/g) || []).length, done: !!l.done, tirId: l.tirId || null };
 }
 function lanesOf(p) { const raw = (S.postes && S.postes[p] && S.postes[p].lanes) || {}; return Array.from({ length: cfg().nbCouloirs }, (_, i) => normLane(raw[i])); }
 const hitsCount = l => (l.hits || '').split('').filter(c => c === '1').length;
+const laneComplete = l => hitsCount(l) === 5 || l.seq.length >= cfg().tirsMax;
+/* Une série = au moins 5 tirs : si l'élève n'a noté que ses réussites (ex. 3 touchées, 0 raté),
+   les tirs manquants sont comptés comme ratés (3 touchées => 2 ratés). */
+const tirsOf = t => Math.max((t.touches || 0) + (t.manques || 0), 5);
+const ratesOf = t => tirsOf(t) - (t.touches || 0);
+const deduit = t => (t.touches || 0) + (t.manques || 0) < 5;
 
 /* ---------------------------------------------------------------------
    Démarrage
@@ -419,7 +442,8 @@ function viewJuge() {
   let h = `<div class="juge ${lanes.length > 5 ? 'dense' : ''}" style="--nl:${lanes.length}">
     <div class="j-top">
       <div><div class="t1">Pas de tir ${p} · Classe ${esc(c.classe || '—')}</div><div class="t2">Séance gérée par ${esc(c.admin)}</div></div>
-      <div class="pill">SÉRIES <b>${c.nbSeries}</b> · TIRS AUTORISÉS <b>${c.tirsMax}</b></div>
+      <div class="j-help">Cible : <b>1 tap = touchée</b> · <b>2 taps = ratée</b></div>
+      <div class="pill">SÉRIES <b>${c.nbSeries}</b> · CARTOUCHES <b>${c.tirsMax}</b></div>
       <div class="t2"><span class="dot ${S.connected ? '' : 'off'}"></span>${DB && DB.demo ? 'Mode démo' : (S.connected ? 'Connecté au PC' : 'Hors ligne – envoi dès le retour du réseau')}</div>
     </div>
     <div class="lanes">`;
@@ -430,7 +454,7 @@ function viewJuge() {
 }
 
 function laneRow(l, i, c) {
-  const has = !!l.eleveId, hits = has ? hitsCount(l) : 0, shots = hits + (l.manques || 0);
+  const has = !!l.eleveId, hits = has ? hitsCount(l) : 0, shots = has ? l.seq.length : 0;
   let who;
   if (has) {
     who = `<div class="who-row"><button class="name" data-act="pick" data-i="${i}" aria-label="Changer de tireur">${esc(nameOf(l.eleveId, l.nom))}</button>
@@ -442,20 +466,24 @@ function laneRow(l, i, c) {
   const off = !has || l.done;
   let tgs = '';
   for (let j = 0; j < 5; j++) {
-    const hit = has && l.hits[j] === '1';
-    tgs += `<button class="tg ${hit ? 'hit' : ''}" data-act="tap" data-i="${i}" data-j="${j}" aria-label="Couloir ${i + 1}, cible ${j + 1}" ${off ? 'disabled' : ''}>${hit ? icoCheck : ''}</button>`;
+    const hit = has && l.hits[j] === '1', pend = PEND && PEND.p === route.poste && PEND.i === i && PEND.j === j;
+    tgs += `<button class="tg ${hit ? 'hit' : ''} ${pend ? 'pend' : ''}" data-act="tap" data-i="${i}" data-j="${j}" aria-label="Couloir ${i + 1}, cible ${j + 1}" ${off ? 'disabled' : ''}>${hit ? icoCheck : ''}</button>`;
   }
-  const miss = `<button class="m-minus" data-act="miss" data-d="-1" data-i="${i}" aria-label="Retirer un tir manqué" ${off ? 'disabled' : ''}>−</button>
-    <button class="m-plus" data-act="miss" data-d="1" data-i="${i}" ${off ? 'disabled' : ''}><b>${has ? l.manques : 0}</b><span>+ Manqué</span></button>`;
+  /* cartouches : une par tir autorisé */
+  let cts = '';
+  for (let k = 0; k < c.tirsMax; k++) { const ch = has ? l.seq[k] : undefined; cts += `<i class="ct ${ch === undefined ? '' : ch === 'M' ? 'miss' : 'hit'}"></i>`; }
+  const cart = `<div class="cts ${c.tirsMax > 5 ? 'many' : ''}" aria-label="${c.tirsMax - shots} cartouche(s) restante(s)">${cts}</div>
+    <button class="undo" data-act="undo" data-i="${i}" aria-label="Annuler le dernier tir" ${off || !shots ? 'disabled' : ''}>↶</button>`;
   let right;
   if (has && l.done) {
     right = `<div class="score" style="background:${BG[hits]};color:${FG[hits]}"><b>${hits}</b><i>/5</i><small>${penText(hits)}</small></div>
       <div class="after"><button class="corr" data-act="correct" data-i="${i}">Corriger</button>
       <button class="nxt" data-act="next" data-i="${i}">${l.serie < c.nbSeries ? 'Série suivante' : 'Libérer'}</button></div>`;
   } else {
-    right = `<button class="fin" data-act="finish" data-i="${i}" ${has ? '' : 'disabled'}>Tir terminé<small>${has ? `tir ${shots} / ${c.tirsMax} · ${hits} touchée${hits > 1 ? 's' : ''}` : 'aucun tireur'}</small></button>`;
+    const ok = has && laneComplete(l), reste = c.tirsMax - shots;
+    right = `<button class="fin ${ok ? 'ready' : ''}" data-act="save" data-i="${i}" ${ok ? '' : 'disabled'}>Enregistrer<small>${!has ? 'aucun tireur' : ok ? `${hits} touchée${hits > 1 ? 's' : ''} · ${l.manques} ratée${l.manques > 1 ? 's' : ''}` : `encore ${reste} tir${reste > 1 ? 's' : ''}`}</small></button>`;
   }
-  return `<div class="lane ${has ? '' : 'empty'}"><div class="n">${i + 1}</div><div class="who">${who}</div><div class="tgs">${tgs}</div><div class="miss">${miss}</div><div class="right">${right}</div></div>`;
+  return `<div class="lane ${has ? '' : 'empty'}"><div class="n">${i + 1}</div><div class="who">${who}</div><div class="tgs">${tgs}</div><div class="cart">${cart}</div><div class="right">${right}</div></div>`;
 }
 
 function pickerView(c) {
@@ -482,7 +510,7 @@ function tirRecord(l, i) {
   const c = cfg(), e = S.eleves[l.eleveId] || {}, hits = hitsCount(l);
   return { eleveId: l.eleveId, nom: e.nom || l.nom || '', prenom: e.prenom || '', classe: e.classe || c.classe || '',
     poste: route.poste, couloir: i + 1, serie: l.serie, nbSeries: c.nbSeries, touches: hits, manques: l.manques || 0,
-    tirsMax: c.tirsMax, admin: c.admin || '' };
+    tirs: l.seq.length, seq: l.seq, tirsMax: c.tirsMax, admin: c.admin || '' };
 }
 function finishLane(i, l) {
   l.done = true;
@@ -491,10 +519,17 @@ function finishLane(i, l) {
   else { rec.ts = Date.now(); rec.date = today(); l.tirId = DB.push('tirs', rec); }
   saveLane(i, l);
 }
-function autoCheck(i, l) {
-  const hits = hitsCount(l);
-  if (hits === 5 || hits + (l.manques || 0) >= cfg().tirsMax) finishLane(i, l); else saveLane(i, l);
+/* tap simple = touchée, double tap (< 350 ms) sur la même cible = ratée */
+const DOUBLE_TAP = 350;
+let PEND = null;
+function addShot(i, ch) {
+  const l = lanesOf(route.poste)[i];
+  if (!l.eleveId || l.done || laneComplete(l)) return;
+  if (ch !== 'M') { const a = l.hits.split(''); if (a[+ch] === '1') return; a[+ch] = '1'; l.hits = a.join(''); }
+  l.seq += ch; l.manques = (l.seq.match(/M/g) || []).length;
+  saveLane(i, l);
 }
+function flushPend() { if (!PEND) return; clearTimeout(PEND.t); const p = PEND; PEND = null; if (p.p === route.poste) addShot(p.i, String(p.j)); render(); }
 const JUGE = {
   pick(d) { U.picker = +d.i; render(); },
   closePicker() { U.picker = null; render(); },
@@ -502,7 +537,7 @@ const JUGE = {
     const i = U.picker, l = lanesOf(route.poste)[i], e = S.eleves[d.id];
     U.picker = null;
     if (!e) return render();
-    if (!l.eleveId) saveLane(i, { eleveId: d.id, nom: nameOf(d.id), serie: 1, hits: '00000', manques: 0, done: false, tirId: null });
+    if (!l.eleveId) saveLane(i, { eleveId: d.id, nom: nameOf(d.id), serie: 1, hits: '00000', seq: '', manques: 0, done: false, tirId: null });
     else {
       l.eleveId = d.id; l.nom = nameOf(d.id);
       if (l.done && l.tirId) DB.update('tirs/' + l.tirId, { eleveId: d.id, nom: e.nom, prenom: e.prenom, classe: e.classe });
@@ -512,25 +547,32 @@ const JUGE = {
   },
   clear(d) { saveLane(+d.i, null); },
   tap(d) {
-    const i = +d.i, j = +d.j, l = lanesOf(route.poste)[i];
+    const i = +d.i, j = +d.j;
+    /* 2e tap sur la même cible : c'est un tir raté */
+    if (PEND && PEND.p === route.poste && PEND.i === i && PEND.j === j) { clearTimeout(PEND.t); PEND = null; addShot(i, 'M'); return render(); }
+    flushPend();
+    const l = lanesOf(route.poste)[i];
     if (!l.eleveId || l.done) return;
-    const arr = l.hits.split('');
-    if (arr[j] === '0' && hitsCount(l) + l.manques >= cfg().tirsMax) return toast('Plus de tirs disponibles : corrigez un tir manqué ou appuyez sur « Tir terminé ».');
-    arr[j] = arr[j] === '1' ? '0' : '1'; l.hits = arr.join('');
-    if (arr[j] === '1') autoCheck(i, l); else saveLane(i, l);
+    if (l.hits[j] === '1') return toast('Cible déjà touchée · ↶ pour annuler le dernier tir');
+    if (laneComplete(l)) return toast('Plus de cartouche : appuyez sur « Enregistrer » ou ↶ pour corriger');
+    PEND = { p: route.poste, i, j, t: setTimeout(flushPend, DOUBLE_TAP) };
+    render();
   },
-  miss(d) {
-    const i = +d.i, l = lanesOf(route.poste)[i], step = +d.d;
-    if (!l.eleveId || l.done) return;
-    if (step > 0 && hitsCount(l) + l.manques >= cfg().tirsMax) return;
-    l.manques = Math.max(0, l.manques + step);
-    if (step > 0) autoCheck(i, l); else saveLane(i, l);
+  undo(d) {
+    const i = +d.i;
+    if (PEND && PEND.i === i) { clearTimeout(PEND.t); PEND = null; return render(); }
+    const l = lanesOf(route.poste)[i];
+    if (!l.eleveId || l.done || !l.seq) return;
+    const ch = l.seq.slice(-1); l.seq = l.seq.slice(0, -1);
+    if (ch !== 'M') { const a = l.hits.split(''); a[+ch] = '0'; l.hits = a.join(''); }
+    l.manques = (l.seq.match(/M/g) || []).length;
+    saveLane(i, l);
   },
-  finish(d) { const i = +d.i, l = lanesOf(route.poste)[i]; if (l.eleveId) finishLane(i, l); },
+  save(d) { flushPend(); const i = +d.i, l = lanesOf(route.poste)[i]; if (l.eleveId && !l.done && laneComplete(l)) finishLane(i, l); },
   correct(d) { const i = +d.i, l = lanesOf(route.poste)[i]; l.done = false; saveLane(i, l); },
   next(d) {
     const i = +d.i, l = lanesOf(route.poste)[i];
-    if (l.serie < cfg().nbSeries) saveLane(i, { ...l, serie: l.serie + 1, hits: '00000', manques: 0, done: false, tirId: null });
+    if (l.serie < cfg().nbSeries) saveLane(i, { ...l, serie: l.serie + 1, hits: '00000', seq: '', manques: 0, done: false, tirId: null });
     else saveLane(i, null);
   }
 };
@@ -561,8 +603,8 @@ function viewProjection() {
       let dots = ''; for (let j = 0; j < 5; j++) dots += `<span class="p-dot ${l.hits[j] === '1' ? 'hit' : ''}"></span>`;
       const res = l.done
         ? `<div class="p-res" style="background:${BG[hits]};color:${FG[hits]}"><b>${hits}</b><i>/5</i></div>`
-        : `<div class="p-res live"><b>${hits + l.manques}/${c.tirsMax}</b>tirs</div>`;
-      h += `<div class="p-lane"><div class="n">${i + 1}</div><div class="nm">${esc(nameOf(l.eleveId, l.nom))}<small>Série ${l.serie}/${c.nbSeries}${l.manques ? ' · ' + l.manques + ' manqué' + (l.manques > 1 ? 's' : '') : ''}</small></div><div class="p-dots">${dots}</div>${res}</div>`;
+        : `<div class="p-res live"><b>${l.seq.length}/${c.tirsMax}</b><span class="p-cts">${Array.from({ length: c.tirsMax }, (_, k) => `<i class="${l.seq[k] === undefined ? '' : l.seq[k] === 'M' ? 'miss' : 'hit'}"></i>`).join('')}</span></div>`;
+      h += `<div class="p-lane"><div class="n">${i + 1}</div><div class="nm">${esc(nameOf(l.eleveId, l.nom))}<small>Série ${l.serie}/${c.nbSeries}${l.manques ? ' · ' + l.manques + ' raté' + (l.manques > 1 ? 's' : '') : ''}</small></div><div class="p-dots">${dots}</div>${res}</div>`;
     });
     h += `</div>`;
   });
@@ -574,8 +616,8 @@ setInterval(() => { if (route.view === 'projection') render(); }, 30000);
    ADMIN (PC)
    --------------------------------------------------------------------- */
 function statsOf(list) {
-  const n = list.length, t = list.reduce((a, r) => a + (r.touches || 0), 0), m = list.reduce((a, r) => a + (r.manques || 0), 0);
-  return { n, t, m, avg: n ? t / n : null, pct: n ? Math.round(t / (5 * n) * 100) : null, prec: t + m ? Math.round(t / (t + m) * 100) : null };
+  const n = list.length, t = list.reduce((a, r) => a + (r.touches || 0), 0), m = list.reduce((a, r) => a + ratesOf(r), 0);
+  return { n, t, m, tirs: t + m, ded: list.filter(deduit).length, avg: n ? t / n : null, pct: n ? Math.round(t / (5 * n) * 100) : null, prec: t + m ? Math.round(t / (t + m) * 100) : null };
 }
 const fmt1 = v => v == null ? '—' : v.toFixed(1).replace('.', ',');
 const tagScore = v => `<span class="tag" style="background:${BG[v]};color:${FG[v]}">${v}</span>`;
@@ -624,13 +666,13 @@ function adminSeance(c) {
       const hits = hitsCount(l);
       let sq = ''; for (let j = 0; j < 5; j++) sq += `<i class="${l.hits[j] === '1' ? 'hit' : ''}"></i>`;
       h += `<span>${i + 1}</span><span><b>${esc(nameOf(l.eleveId, l.nom))}</b> <span class="empty-msg">S${l.serie}/${c.nbSeries}</span></span><span class="sq">${sq}</span>
-        <span>${l.done ? tagScore(hits) : `<span class="empty-msg">${hits + l.manques}/${c.tirsMax}</span>`}</span>`;
+        <span>${l.done ? tagScore(hits) : `<span class="empty-msg">${l.seq.length}/${c.tirsMax}</span>`}</span>`;
     });
     h += `</div></div>`;
   });
   const recent = tirsList().filter(t => t.date === today()).reverse().slice(0, 12);
   h += `</div><div class="card"><h3>Derniers scores reçus</h3><div class="feed">${recent.length ? recent.map(t => `<div class="feed-it"><span class="big" style="background:${BG[t.touches]};color:${FG[t.touches]}">${t.touches}</span>
-    <div><b>${esc(nameOf(t.eleveId, t.prenom + ' ' + t.nom))} <span>(${esc(t.classe)})</span></b><span>Série ${t.serie}/${t.nbSeries} · ${t.manques} manqué${t.manques > 1 ? 's' : ''} · iPad ${t.poste} · ${hhmm(t.ts)}</span></div></div>`).join('')
+    <div><b>${esc(nameOf(t.eleveId, t.prenom + ' ' + t.nom))} <span>(${esc(t.classe)})</span></b><span>Série ${t.serie}/${t.nbSeries} · ${ratesOf(t)} raté${ratesOf(t) > 1 ? 's' : ''} · iPad ${t.poste} · ${hhmm(t.ts)}</span></div></div>`).join('')
     : `<p class="empty-msg">Rien aujourd’hui pour l’instant.</p>`}</div></div></div>`;
   return h;
 }
@@ -662,12 +704,12 @@ function adminHisto(c) {
   if (U.fiche && S.eleves[U.fiche]) h += ficheView(U.fiche, all);
   const rows = elevesOf(cl).map(e => {
     const list = all.filter(t => t.eleveId === e.id), s = statsOf(list);
-    return `<tr class="click ${U.flash[e.id] ? 'flash' : ''}" data-act="fiche" data-id="${e.id}"><td><b>${esc(e.nom)}</b> ${esc(e.prenom)}</td><td>${s.n || '—'}</td><td>${fmt1(s.avg)}</td><td>${s.pct == null ? '—' : s.pct + ' %'}</td><td>${s.n ? s.m : '—'}</td><td>${s.prec == null ? '—' : s.prec + ' %'}</td>
+    return `<tr class="click ${U.flash[e.id] ? 'flash' : ''}" data-act="fiche" data-id="${e.id}"><td><b>${esc(e.nom)}</b> ${esc(e.prenom)}</td><td>${s.n || '—'}</td><td>${s.n ? s.tirs : '—'}</td><td>${s.n ? s.t : '—'}</td><td>${s.n ? s.m + (s.ded ? '*' : '') : '—'}</td><td><b>${s.prec == null ? '—' : s.prec + ' %'}</b></td><td>${fmt1(s.avg)}</td>
       <td><div class="last">${list.slice(-15).map(t => tagScore(t.touches)).join('')}</div></td></tr>`;
   }).join('');
-  h += `<div class="table-box"><table><thead><tr><th>Élève</th><th>Séries</th><th>Moy. /5</th><th>Cibles blanchies</th><th>Manqués</th><th>Précision</th><th>Dernières séries</th></tr></thead>
-    <tbody>${rows || `<tr><td colspan="7" class="empty-msg">Aucun élève dans cette classe.</td></tr>`}</tbody></table></div>
-    <p class="note">Cibles blanchies = touchées ÷ (5 × séries). Précision = touchées ÷ tirs effectués (touchés + manqués).</p>`;
+  h += `<div class="table-box"><table><thead><tr><th>Élève</th><th>Séries</th><th>Tirs</th><th>Réussis</th><th>Ratés</th><th>Réussite au tir</th><th>Moy. /5</th><th>Dernières séries</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="8" class="empty-msg">Aucun élève dans cette classe.</td></tr>`}</tbody></table></div>
+    <p class="note">Réussite au tir = réussis ÷ tirs. Une série compte au moins 5 tirs : * = l’élève a noté ses réussites sans ses échecs, les tirs manquants sont comptés ratés (3 touchées ⇒ 2 ratés).</p>`;
   return h;
 }
 
@@ -685,12 +727,12 @@ function ficheView(id, all) {
       <text x="${x + bw / 2}" y="${6 + H - bh}" font-size="11" text-anchor="middle" fill="#0f1720" font-weight="700">${fmt1(a)}</text>`;
   });
   svg += `</svg>`;
-  const rows = list.slice().reverse().map(t => `<tr><td>${frDate(t.date)} ${hhmm(t.ts)}</td><td>${t.serie}/${t.nbSeries}</td><td>${tagScore(t.touches)}</td><td>${t.manques}</td><td>${t.poste}${t.couloir}</td><td>${esc(t.admin)}</td>
+  const rows = list.slice().reverse().map(t => `<tr><td>${frDate(t.date)} ${hhmm(t.ts)}</td><td>${t.serie}/${t.nbSeries}</td><td>${tagScore(t.touches)}</td><td>${ratesOf(t)}${deduit(t) ? '*' : ''}</td><td>${t.poste}${t.couloir}</td><td>${esc(t.admin)}</td>
     <td><button class="btn sm danger" data-act="delTir" data-id="${t.id}">Supprimer</button></td></tr>`).join('');
   return `<div class="card"><div class="cls-h"><h3>${esc(e.prenom)} ${esc(e.nom)} · ${esc(e.classe)}</h3><button class="btn sm" data-act="fiche" data-id="">Fermer</button></div>
-    <div class="kpis"><div><b>${s.n}</b><span>séries</span></div><div><b>${fmt1(s.avg)}</b><span>moyenne /5</span></div><div><b>${s.pct == null ? '—' : s.pct + '%'}</b><span>cibles blanchies</span></div><div><b>${s.prec == null ? '—' : s.prec + '%'}</b><span>précision</span></div><div><b>${s.m}</b><span>tirs manqués</span></div></div>
+    <div class="kpis"><div><b>${s.n}</b><span>séries</span></div><div><b>${fmt1(s.avg)}</b><span>moyenne /5</span></div><div><b>${s.pct == null ? '—' : s.pct + '%'}</b><span>cibles blanchies</span></div><div><b>${s.prec == null ? '—' : s.prec + '%'}</b><span>réussite au tir</span></div><div><b>${s.tirs}</b><span>tirs</span></div><div><b>${s.m}</b><span>tirs ratés</span></div></div>
     <div class="fiche"><div>${days.length ? svg : '<p class="empty-msg">Pas encore de tir.</p>'}</div>
-    ${list.length ? `<div class="table-box" style="max-height:260px;overflow-y:auto"><table><thead><tr><th>Date</th><th>Série</th><th>Score</th><th>Manqués</th><th>Couloir</th><th>Admin</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}</div></div>`;
+    ${list.length ? `<div class="table-box" style="max-height:260px;overflow-y:auto"><table><thead><tr><th>Date</th><th>Série</th><th>Score</th><th>Ratés</th><th>Couloir</th><th>Admin</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}</div></div>`;
 }
 
 function adminEleves(c) {
@@ -727,10 +769,9 @@ function adminEleves(c) {
 function adminExport(c) {
   const cls = classes();
   return `<div class="grid3">
-    <div class="card"><h3>Tous les tirs</h3><p class="note">Une ligne par série de 5 tirs : date, élève, score, manqués, couloir… S’ouvre dans Excel.</p>
-      <div class="chips"><button class="btn primary" data-act="csvTirs" data-v="">Toutes les classes</button>${cls.map(k => `<button class="btn" data-act="csvTirs" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>
-    <div class="card"><h3>Bilan par élève</h3><p class="note">Une ligne par élève : séries, moyenne /5, % cibles blanchies, précision, moyenne de la 1re et de la dernière séance.</p>
-      <div class="chips"><button class="btn primary" data-act="csvBilan" data-v="">Toutes les classes</button>${cls.map(k => `<button class="btn" data-act="csvBilan" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>
+    <div class="card hl"><h3>Classeur Excel · synthèse par élève</h3><p class="note">Un onglet de synthèse par classe : séries, tirs, réussis, ratés et <b>% de réussite au tir</b> par élève, 1re et dernière séance, moyenne de la classe. Plus un onglet « Détail » avec toutes les séries.</p>
+      <div class="chips"><button class="btn primary" data-act="xlsx" data-v="">Toutes les classes</button>${cls.map(k => `<button class="btn" data-act="xlsx" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+      <p class="note">Si un élève n’a noté que ses réussites, la série est complétée à 5 tirs : 3 touchées = 2 ratés.</p></div>
     <div class="card"><h3>Liens des écrans</h3><p class="note">À ouvrir sur chaque appareil (ou depuis la page d’accueil).</p>
       <div class="chips">${postes().map(p => `<a class="btn" href="#juge-${p}">iPad ${p}</a>`).join('')}<a class="btn" href="#projection" target="_blank" rel="noopener">Projection</a><a class="btn" href="#">Accueil</a></div></div>
   </div>`;
@@ -840,21 +881,123 @@ const ADMIN = {
     try { const n = await importFile(f, cl); U.importClasse = ''; document.activeElement && document.activeElement.blur(); toast(n + ' élève(s) importé(s) en ' + cl); render(); }
     catch (e) { toast('Import impossible : ' + e.message); }
   },
-  csvTirs(d) {
-    const rows = [['Date', 'Heure', 'Classe', 'Nom', 'Prénom', 'iPad', 'Couloir', 'Série', 'Séries prévues', 'Touchées /5', 'Manqués', 'Tirs autorisés', 'Tours de pénalité', 'Admin']];
-    tirsList().filter(t => !d.v || t.classe === d.v).forEach(t => rows.push([frDate(t.date), hhmm(t.ts), t.classe, t.nom, t.prenom, t.poste, t.couloir, t.serie, t.nbSeries, t.touches, t.manques, t.tirsMax, 5 - t.touches, t.admin]));
-    download('biathlon-tirs' + (d.v ? '-' + d.v : '') + '-' + today() + '.csv', rows);
-  },
-  csvBilan(d) {
-    const all = tirsList(), rows = [['Classe', 'Nom', 'Prénom', 'Séances', 'Séries', 'Moyenne /5', '% cibles blanchies', 'Précision %', 'Manqués', 'Moy. 1re séance', 'Moy. dernière séance']];
-    (d.v ? [d.v] : classes()).forEach(cl => elevesOf(cl).forEach(e => {
-      const list = all.filter(t => t.eleveId === e.id), s = statsOf(list), days = [...new Set(list.map(t => t.date))].sort();
-      const first = days.length ? statsOf(list.filter(t => t.date === days[0])).avg : null, last = days.length ? statsOf(list.filter(t => t.date === days[days.length - 1])).avg : null;
-      rows.push([cl, e.nom, e.prenom, days.length, s.n, num(s.avg), s.pct ?? '', s.prec ?? '', s.m, num(first), num(last)]);
-    }));
-    download('biathlon-bilan' + (d.v ? '-' + d.v : '') + '-' + today() + '.csv', rows);
+  async xlsx(d) {
+    try { toast('Préparation du fichier Excel…'); await loadExcelJS(); }
+    catch (e) { return toast(e.message); }
+    const wb = buildWorkbook(d.v ? [d.v] : classes());
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = 'biathlon-synthese' + (d.v ? '-' + d.v : '') + '-' + today() + '.xlsx'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 };
+
+/* ---------- Export Excel (ExcelJS chargé à la demande) ---------- */
+function loadExcelJS() {
+  if (window.ExcelJS) return Promise.resolve();
+  return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'; s.onload = ok; s.onerror = () => ko(new Error('Impossible de charger le module Excel (connexion ?)')); document.head.appendChild(s); });
+}
+const XL = {
+  ink: 'FF0F1720', head: 'FF1E3A5F', line: 'FFD0D7E0', zebra: 'FFF4F7FA', muted: 'FF6B7785',
+  band: p => p == null ? null : p >= 80 ? ['FFC6EFCE', 'FF006100'] : p >= 60 ? ['FFE2EFDA', 'FF375623'] : p >= 40 ? ['FFFFEB9C', 'FF7F6000'] : ['FFFFC7CE', 'FF9C0006']
+};
+function xlBorder(cell) { const s = { style: 'thin', color: { argb: XL.line } }; cell.border = { top: s, left: s, bottom: s, right: s }; }
+function xlHeader(row) {
+  row.height = 34;
+  row.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.head } };
+    c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; xlBorder(c); });
+}
+function xlTitle(ws, text, sub, lastCol) {
+  ws.mergeCells(1, 1, 1, lastCol); ws.mergeCells(2, 1, 2, lastCol);
+  const t = ws.getCell(1, 1); t.value = text; t.font = { bold: true, size: 16, color: { argb: XL.ink } }; ws.getRow(1).height = 26;
+  const s = ws.getCell(2, 1); s.value = sub; s.font = { italic: true, size: 10, color: { argb: XL.muted } }; s.alignment = { wrapText: true, vertical: 'top' }; ws.getRow(2).height = 30;
+}
+function buildWorkbook(cls) {
+  const all = tirsList(), wb = new ExcelJS.Workbook();
+  wb.creator = 'Biathlon score – EPS'; wb.created = new Date();
+  wb.calcProperties.fullCalcOnLoad = true;
+  const pct = (a, b) => b ? a / b : null;
+
+  cls.forEach(cl => {
+    const tirsCl = all.filter(t => t.classe === cl), dates = [...new Set(tirsCl.map(t => t.date))].sort();
+    const ws = wb.addWorksheet(('Synthèse ' + cl).slice(0, 31).replace(/[\\/?*[\]:]/g, '-'), {
+      views: [{ state: 'frozen', ySplit: 4, xSplit: 2 }],
+      pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: .4, right: .4, top: .5, bottom: .5, header: .2, footer: .2 } }
+    });
+    const head = ['Nom', 'Prénom', 'Séances', 'Séries', 'Tirs', 'Réussis', 'Ratés', '% réussite au tir', 'Moyenne /5', '% 1re séance', '% dernière séance', 'Évolution'];
+    xlTitle(ws, `Biathlon · synthèse du tir · ${cl}`,
+      `Export du ${frDate(today())} · ${dates.length} séance(s)${dates.length ? ' du ' + frDate(dates[0]) + ' au ' + frDate(dates[dates.length - 1]) : ''}. % réussite = réussis ÷ tirs.`, head.length);
+    ws.columns = [{ width: 18 }, { width: 14 }, { width: 9 }, { width: 8 }, { width: 8 }, { width: 9 }, { width: 8 }, { width: 13 }, { width: 10 }, { width: 11 }, { width: 11 }, { width: 11 }];
+    ws.getRow(3).height = 6; /* petite ligne d'espace */
+    const hr = ws.getRow(4); hr.values = head; xlHeader(hr);
+    let r = 5, nDed = 0;
+    const first = r;
+    elevesOf(cl).forEach((e, k) => {
+      const list = all.filter(t => t.eleveId === e.id), s = statsOf(list), days = [...new Set(list.map(t => t.date))].sort();
+      nDed += s.ded;
+      const dayPct = dd => { const st = statsOf(list.filter(t => t.date === dd)); return pct(st.t, st.tirs); };
+      const p1 = days.length > 1 ? dayPct(days[0]) : null, p2 = days.length > 1 ? dayPct(days[days.length - 1]) : null;
+      const row = ws.getRow(r);
+      row.values = [e.nom, e.prenom, days.length || null, s.n || null, s.n ? s.tirs : null, s.n ? s.t : null, s.n ? s.m : null,
+        s.n ? { formula: `IF(E${r}>0,F${r}/E${r},"")`, result: pct(s.t, s.tirs) } : null,
+        s.n ? Math.round(s.avg * 100) / 100 : null, p1, p2,
+        p1 != null ? { formula: `K${r}-J${r}`, result: p2 - p1 } : null];
+      row.height = 20;
+      row.eachCell({ includeEmpty: true }, (c, col) => {
+        if (col > head.length) return;
+        xlBorder(c); c.alignment = { vertical: 'middle', horizontal: col <= 2 ? 'left' : 'center' };
+        if (k % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.zebra } };
+        if (!s.n) c.font = { color: { argb: XL.muted } };
+      });
+      row.getCell(1).font = { bold: true, color: { argb: s.n ? XL.ink : XL.muted } };
+      [8, 10, 11].forEach(col => { row.getCell(col).numFmt = '0%'; });
+      row.getCell(9).numFmt = '0.0';
+      row.getCell(12).numFmt = '+0%;-0%;0%';
+      const b = XL.band(s.prec);
+      if (b) { const c = row.getCell(8); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: b[0] } }; c.font = { bold: true, size: 12, color: { argb: b[1] } }; }
+      if (p1 != null) row.getCell(12).font = { bold: true, color: { argb: p2 - p1 > 0 ? 'FF006100' : p2 - p1 < 0 ? 'FF9C0006' : XL.muted } };
+      if (!s.n) row.getCell(8).value = 'pas de tir';
+      r++;
+    });
+    const last = r - 1;
+    if (last >= first) {
+      /* ligne « Classe » : totaux et moyenne */
+      const T = statsOf(tirsCl), row = ws.getRow(r);
+      row.values = ['Classe ' + cl, '', dates.length, { formula: `SUM(D${first}:D${last})`, result: T.n }, { formula: `SUM(E${first}:E${last})`, result: T.tirs },
+        { formula: `SUM(F${first}:F${last})`, result: T.t }, { formula: `SUM(G${first}:G${last})`, result: T.m },
+        { formula: `IF(E${r}>0,F${r}/E${r},"")`, result: pct(T.t, T.tirs) }, T.n ? Math.round(T.avg * 100) / 100 : null, null, null, null];
+      row.height = 24;
+      row.eachCell({ includeEmpty: true }, (c, col) => { if (col > head.length) return; xlBorder(c); c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.ink } }; c.alignment = { vertical: 'middle', horizontal: col <= 2 ? 'left' : 'center' }; });
+      row.getCell(8).numFmt = '0%'; row.getCell(9).numFmt = '0.0';
+      ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: last, column: head.length } };
+      r += 2;
+    }
+    const notes = ['Lecture : vert ≥ 80 % · vert clair 60–79 % · jaune 40–59 % · rouge < 40 %. Évolution = % dernière séance − % 1re séance (si au moins 2 séances).',
+      'Une série compte au moins 5 tirs : quand un élève n’a noté que ses réussites (ex. 3 touchées, aucun raté), les tirs manquants sont comptés ratés (3 touchées ⇒ 2 ratés).'
+      + (nDed ? ` ${nDed} série(s) complétée(s) ainsi dans cette classe (repérées dans l’onglet Détail).` : '')];
+    notes.forEach(n => { ws.mergeCells(r, 1, r, head.length); const c = ws.getCell(r, 1); c.value = n; c.font = { italic: true, size: 9, color: { argb: XL.muted } }; c.alignment = { wrapText: true, vertical: 'top' }; ws.getRow(r).height = 26; r++; });
+  });
+
+  /* onglet Détail : une ligne par série */
+  const wd = wb.addWorksheet('Détail des séries', { views: [{ state: 'frozen', ySplit: 1 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  const dh = ['Date', 'Heure', 'Classe', 'Nom', 'Prénom', 'Série', 'Tirs', 'Réussis', 'Ratés', '% réussite', 'iPad', 'Couloir', 'Admin', 'Remarque'];
+  wd.columns = [11, 8, 8, 18, 14, 7, 7, 9, 7, 10, 6, 8, 10, 30].map(w => ({ width: w }));
+  xlHeader(wd.addRow(dh));
+  const det = all.filter(t => cls.includes(t.classe)).sort((a, b) => (a.classe || '').localeCompare(b.classe || '') || (a.ts || 0) - (b.ts || 0));
+  det.forEach((t, k) => {
+    const n = wd.rowCount + 1, row = wd.addRow([t.date ? new Date(t.date + 'T12:00:00') : null, t.ts ? hhmm(t.ts) : '', t.classe, t.nom, t.prenom, `${t.serie}/${t.nbSeries}`,
+      tirsOf(t), t.touches || 0, ratesOf(t), { formula: `IF(G${n}>0,H${n}/G${n},"")`, result: pct(t.touches || 0, tirsOf(t)) },
+      t.poste, t.couloir, t.admin, deduit(t) ? `ratés non notés : ${ratesOf(t) - (t.manques || 0)} ajouté(s)` : '']);
+    row.getCell(1).numFmt = 'dd/mm/yy'; row.getCell(10).numFmt = '0%';
+    row.eachCell({ includeEmpty: true }, (c, col) => { if (col > dh.length) return; xlBorder(c); c.alignment = { horizontal: col === 4 || col === 5 || col === 14 ? 'left' : 'center' };
+      if (k % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.zebra } }; });
+    if (deduit(t)) row.getCell(14).font = { italic: true, color: { argb: 'FF9C5700' } };
+  });
+  if (det.length) wd.autoFilter = { from: { row: 1, column: 1 }, to: { row: det.length + 1, column: dh.length } };
+  return wb;
+}
 
 const COMMON = {
   fullscreen() { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); }
