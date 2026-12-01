@@ -51,8 +51,9 @@ input,select{font-family:inherit;font-size:15px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:6px}
 .dot.off{background:#ef4444}
 .lanes{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 16px;min-height:0}
-.lane{flex:1;min-height:0;display:grid;grid-template-columns:30px minmax(150px,1.2fr) auto auto minmax(200px,1fr);grid-template-areas:"num who tg cart right";align-items:center;gap:12px;padding:8px 12px;border-radius:18px;background:var(--d-card)}
-.lane .n{grid-area:num;font-family:var(--num);font-size:34px;font-weight:700;color:#6f8399;text-align:center}
+.lane{flex:1;min-height:0;display:grid;grid-template-columns:78px minmax(150px,1.2fr) auto auto minmax(200px,1fr);grid-template-areas:"num who tg cart right";align-items:center;gap:12px;padding:8px 12px;border-radius:18px;background:var(--d-card)}
+.lane .n{grid-area:num;align-self:stretch;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:46px;font-weight:800;color:#0f1720;background:#f2f5f8;border-radius:12px;line-height:1}
+.lane.empty .n{background:#2a3a50;color:#9fb0c4}
 .who{grid-area:who;display:flex;flex-direction:column;gap:6px;min-width:0}
 .who-row{display:flex;min-height:62px;border-radius:14px;background:var(--d-chip);overflow:hidden}
 .who-row .name{flex:1;min-width:0;border:0;background:transparent;color:var(--d-text);font-size:clamp(17px,1.7vw,21px);font-weight:700;line-height:1.15;text-align:left;padding:6px 12px;white-space:normal;overflow-wrap:anywhere}
@@ -92,7 +93,7 @@ input,select{font-family:inherit;font-size:15px}
 .after .corr{border:2px solid #4a6280;background:transparent;color:var(--d-text)}
 .after .nxt{border:0;background:var(--blue);color:#fff}
 @media (max-width:1000px){
-  .lane{grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"num who right" "num tg cart";row-gap:8px}
+  .lane{grid-template-columns:70px minmax(0,1fr) auto;grid-template-areas:"num who right" "num tg cart";row-gap:8px}
   .right{min-width:230px}
   .juge{--tg:clamp(46px,8.6vw,78px)}
   .juge.dense{--tg:clamp(40px,7vw,64px)}
@@ -100,7 +101,7 @@ input,select{font-family:inherit;font-size:15px}
 /* plus de 5 couloirs sur un iPad : tout est un peu plus compact */
 .juge.dense .lanes{gap:6px;padding:8px 12px}
 .juge.dense .lane{padding:4px 10px;border-radius:14px}
-.juge.dense .lane .n{font-size:28px}
+.juge.dense .lane .n{font-size:34px}
 .juge.dense .who-row,.juge.dense .who .add,.juge.dense .undo,.juge.dense .right .fin{min-height:46px;height:46px}
 .juge.dense .who-row{height:auto}
 .juge.dense .who .serie{font-size:12px}
@@ -136,7 +137,7 @@ input,select{font-family:inherit;font-size:15px}
 .p-cols{--kw:1;--kh:1;--kd:1}
 .p-col{display:flex;flex-direction:column;gap:calc(1vh * var(--kh));min-height:0}
 .p-col h2{margin:0;font-family:var(--num);font-size:calc(3.4vh * max(var(--kh), .6));color:var(--d-muted);font-weight:700}
-.p-lane{flex:1;min-height:0;display:grid;grid-template-columns:calc(3vw * var(--kw)) minmax(0,1fr) auto minmax(calc(13vw * var(--kw)),auto);align-items:center;gap:calc(1.2vw * var(--kw));padding:0 calc(1.2vw * var(--kw));border-radius:1.4vh;background:var(--d-card)}
+.p-lane{flex:1;min-height:0;display:grid;grid-template-columns:calc(4.6vw * var(--kw)) minmax(0,1fr) auto minmax(calc(13vw * var(--kw)),auto);align-items:center;gap:calc(1.2vw * var(--kw));padding:0 calc(1.2vw * var(--kw));border-radius:1.4vh;background:var(--d-card)}
 .p-lane .n{font-family:var(--num);font-size:calc(4.4vh * var(--kd));color:#6f8399;font-weight:700;text-align:center}
 .p-lane .nm{font-size:calc(3.4vh * var(--kd));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-lane .nm small{display:block;white-space:normal;font-size:calc(2vh * max(var(--kd), .7));color:var(--d-muted);font-weight:500}
@@ -175,10 +176,11 @@ input,select{font-family:inherit;font-size:15px}
 .stepper button{width:44px;height:44px;border-radius:10px;border:1px solid #c9d3de;background:var(--paper);font-size:24px;font-weight:700;color:var(--ink)}
 .stepper b{font-family:var(--num);font-size:44px;line-height:1;min-width:40px;text-align:center}
 .stepper span{font-size:14px;color:var(--muted)}
+.stepper input{width:84px;height:52px;font-family:var(--num);font-size:36px;font-weight:700;text-align:center;border:1px solid #c9d3de;border-radius:10px;color:var(--ink)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
 @media (max-width:1100px){.two{grid-template-columns:1fr}}
 .postes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.mini{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:6px 10px;align-items:center;font-size:14px}
+.mini{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:6px 10px;align-items:center;font-size:14px}
 .mini .sq{display:flex;gap:3px}
 .mini .sq i{width:12px;height:12px;border-radius:50%;background:#1f2937;display:block}
 .mini .sq i.hit{background:#22c55e}
@@ -247,9 +249,12 @@ const LETTRES = 'ABCDEFGH';
 const MAX_POSTES = 8, MAX_COULOIRS = 8;
 /* pas de tir actifs (1 iPad par pas de tir), réglés sur le PC */
 const postes = () => LETTRES.slice(0, cfg().nbPostes).split('');
+/* numéro réel du pas de tir (ex. 16 à 30) : numérotation continue d'un iPad à l'autre */
+const numOf = (p, i) => { const c = cfg(); return (+c.premierNum || 16) + Math.max(0, LETTRES.indexOf(p)) * c.nbCouloirs + i; };
+const rangeOf = p => `${numOf(p, 0)} à ${numOf(p, cfg().nbCouloirs - 1)}`;
 const BG = ['#c62828', '#d9480f', '#f08c2e', '#f2c230', '#4f9a2a', '#178a45'];
 const FG = ['#ffffff', '#ffffff', '#1b1b1b', '#1b1b1b', '#ffffff', '#ffffff'];
-const DEFAULT_CONFIG = { admin: 'Florian', classe: '', nbSeries: 3, tirsMax: 5, nbPostes: 2, nbCouloirs: 5 };
+const DEFAULT_CONFIG = { admin: 'Florian', classe: '', nbSeries: 3, tirsMax: 5, nbPostes: 2, nbCouloirs: 5, premierNum: 16 };
 
 /* ---------------------------------------------------------------------
    Couche de données : Firebase Realtime Database ou stockage local (démo)
@@ -424,7 +429,7 @@ function viewHome() {
     <h1>BIATHLON SCORE · EPS</h1>
     <p>Choisissez l’écran de cet appareil</p>
     <div class="home-grid">
-      ${postes().map(p => `<a href="#juge-${p}"><b>iPad ${p}</b><span>Juge du pas de tir ${p} · ${c.nbCouloirs} couloirs</span></a>`).join('')}
+      ${postes().map(p => `<a href="#juge-${p}"><b>iPad ${p}</b><span>Cibles ${rangeOf(p)}</span></a>`).join('')}
       <a href="#admin"><b>PC admin</b><span>Réglages de séance, historique, élèves</span></a>
       <a href="#projection"><b>Projection</b><span>Scores des ${c.nbPostes} pas de tir en direct, écran géant</span></a>
     </div>
@@ -441,7 +446,7 @@ function viewJuge() {
     <div class="home-grid">${postes().map(q => `<a href="#juge-${q}"><b>iPad ${q}</b><span>Pas de tir ${q}</span></a>`).join('')}</div></div>`;
   let h = `<div class="juge ${lanes.length > 5 ? 'dense' : ''}" style="--nl:${lanes.length}">
     <div class="j-top">
-      <div><div class="t1">Pas de tir ${p} · Classe ${esc(c.classe || '—')}</div><div class="t2">Séance gérée par ${esc(c.admin)}</div></div>
+      <div><div class="t1">iPad ${p} · cibles ${rangeOf(p)} · Classe ${esc(c.classe || '—')}</div><div class="t2">Séance gérée par ${esc(c.admin)}</div></div>
       <div class="j-help">Cible : <b>1 tap = touchée</b> · <b>2 taps = ratée</b></div>
       <div class="pill">SÉRIES <b>${c.nbSeries}</b> · CARTOUCHES <b>${c.tirsMax}</b></div>
       <div class="t2"><span class="dot ${S.connected ? '' : 'off'}"></span>${DB && DB.demo ? 'Mode démo' : (S.connected ? 'Connecté au PC' : 'Hors ligne – envoi dès le retour du réseau')}</div>
@@ -467,7 +472,7 @@ function laneRow(l, i, c) {
   let tgs = '';
   for (let j = 0; j < 5; j++) {
     const hit = has && l.hits[j] === '1', pend = PEND && PEND.p === route.poste && PEND.i === i && PEND.j === j;
-    tgs += `<button class="tg ${hit ? 'hit' : ''} ${pend ? 'pend' : ''}" data-act="tap" data-i="${i}" data-j="${j}" aria-label="Couloir ${i + 1}, cible ${j + 1}" ${off ? 'disabled' : ''}>${hit ? icoCheck : ''}</button>`;
+    tgs += `<button class="tg ${hit ? 'hit' : ''} ${pend ? 'pend' : ''}" data-act="tap" data-i="${i}" data-j="${j}" aria-label="Cible ${numOf(route.poste, i)}, rond ${j + 1}" ${off ? 'disabled' : ''}>${hit ? icoCheck : ''}</button>`;
   }
   /* cartouches : une par tir autorisé */
   let cts = '';
@@ -483,7 +488,7 @@ function laneRow(l, i, c) {
     const ok = has && laneComplete(l), reste = c.tirsMax - shots;
     right = `<button class="fin ${ok ? 'ready' : ''}" data-act="save" data-i="${i}" ${ok ? '' : 'disabled'}>Enregistrer<small>${!has ? 'aucun tireur' : ok ? `${hits} touchée${hits > 1 ? 's' : ''} · ${l.manques} ratée${l.manques > 1 ? 's' : ''}` : `encore ${reste} tir${reste > 1 ? 's' : ''}`}</small></button>`;
   }
-  return `<div class="lane ${has ? '' : 'empty'}"><div class="n">${i + 1}</div><div class="who">${who}</div><div class="tgs">${tgs}</div><div class="cart">${cart}</div><div class="right">${right}</div></div>`;
+  return `<div class="lane ${has ? '' : 'empty'}"><div class="n">${numOf(route.poste, i)}</div><div class="who">${who}</div><div class="tgs">${tgs}</div><div class="cart">${cart}</div><div class="right">${right}</div></div>`;
 }
 
 function pickerView(c) {
@@ -498,7 +503,7 @@ function pickerView(c) {
       <span class="cnt ${n ? '' : 'zero'}"><b>${n}</b><i>auj.</i></span></button>`; }).join('')
     : `<p class="empty-msg" style="color:#9fb0c4">Aucun élève : le PC admin doit choisir la classe de la séance.</p>`;
   return `<div class="overlay" data-act="closePicker"><div class="sheet" data-stop="1">
-    <div class="sheet-h"><div>Qui tire au couloir ${U.picker + 1} ? <span>· ${esc(c.classe || '')}</span></div><button class="btn-ghost" data-act="closePicker">Annuler</button></div>
+    <div class="sheet-h"><div>Qui tire à la cible ${numOf(route.poste, U.picker)} ? <span>· ${esc(c.classe || '')}</span></div><button class="btn-ghost" data-act="closePicker">Annuler</button></div>
     <p class="pick-legend">Chiffre = séries déjà faites aujourd’hui (en jaune : pas encore tiré). Les élèves qui ont le moins tiré sont en premier.</p>
     <div class="pupils">${items}</div></div></div>`;
 }
@@ -509,7 +514,7 @@ function saveLane(i, l) { DB.set(lanePath(i), l && l.eleveId ? l : null); }
 function tirRecord(l, i) {
   const c = cfg(), e = S.eleves[l.eleveId] || {}, hits = hitsCount(l);
   return { eleveId: l.eleveId, nom: e.nom || l.nom || '', prenom: e.prenom || '', classe: e.classe || c.classe || '',
-    poste: route.poste, couloir: i + 1, serie: l.serie, nbSeries: c.nbSeries, touches: hits, manques: l.manques || 0,
+    poste: route.poste, couloir: i + 1, num: numOf(route.poste, i), serie: l.serie, nbSeries: c.nbSeries, touches: hits, manques: l.manques || 0,
     tirs: l.seq.length, seq: l.seq, tirsMax: c.tirsMax, admin: c.admin || '' };
 }
 function finishLane(i, l) {
@@ -596,15 +601,15 @@ function viewProjection() {
   const kw = Math.min(1, 2 / cols), kh = Math.min(1, 5 / (c.nbCouloirs * rows));
   h += `<div class="p-cols" style="grid-template-columns:repeat(${cols},minmax(0,1fr));--kw:${kw};--kh:${kh};--kd:${Math.min(kw, kh)}">`;
   P.forEach(p => {
-    h += `<div class="p-col"><h2>PAS DE TIR ${p}</h2>`;
+    h += `<div class="p-col"><h2>CIBLES ${rangeOf(p).toUpperCase()}</h2>`;
     lanesOf(p).forEach((l, i) => {
-      if (!l.eleveId) { h += `<div class="p-lane empty"><div class="n">${i + 1}</div><div class="nm">—</div><div></div><div></div></div>`; return; }
+      if (!l.eleveId) { h += `<div class="p-lane empty"><div class="n">${numOf(p, i)}</div><div class="nm">—</div><div></div><div></div></div>`; return; }
       const hits = hitsCount(l);
       let dots = ''; for (let j = 0; j < 5; j++) dots += `<span class="p-dot ${l.hits[j] === '1' ? 'hit' : ''}"></span>`;
       const res = l.done
         ? `<div class="p-res" style="background:${BG[hits]};color:${FG[hits]}"><b>${hits}</b><i>/5</i></div>`
         : `<div class="p-res live"><b>${l.seq.length}/${c.tirsMax}</b><span class="p-cts">${Array.from({ length: c.tirsMax }, (_, k) => `<i class="${l.seq[k] === undefined ? '' : l.seq[k] === 'M' ? 'miss' : 'hit'}"></i>`).join('')}</span></div>`;
-      h += `<div class="p-lane"><div class="n">${i + 1}</div><div class="nm">${esc(nameOf(l.eleveId, l.nom))}<small>Série ${l.serie}/${c.nbSeries}${l.manques ? ' · ' + l.manques + ' raté' + (l.manques > 1 ? 's' : '') : ''}</small></div><div class="p-dots">${dots}</div>${res}</div>`;
+      h += `<div class="p-lane"><div class="n">${numOf(p, i)}</div><div class="nm">${esc(nameOf(l.eleveId, l.nom))}<small>Série ${l.serie}/${c.nbSeries}${l.manques ? ' · ' + l.manques + ' raté' + (l.manques > 1 ? 's' : '') : ''}</small></div><div class="p-dots">${dots}</div>${res}</div>`;
     });
     h += `</div>`;
   });
@@ -655,17 +660,20 @@ function adminSeance(c) {
     <div class="card hl"><h3>Couloirs par pas de tir</h3><div class="stepper">
       <button data-act="step" data-k="nbCouloirs" data-d="-1" aria-label="Un couloir de moins">−</button><b>${c.nbCouloirs}</b>
       <button data-act="step" data-k="nbCouloirs" data-d="1" aria-label="Un couloir de plus">+</button><span>tireurs par iPad · <b style="font-size:inherit;font-family:inherit">${c.nbPostes * c.nbCouloirs}</b> en tout</span></div></div>
+    <div class="card hl"><h3>Numéro de la 1re cible</h3><div class="stepper">
+      <button data-act="step" data-k="premierNum" data-d="-1" aria-label="Numéro précédent">−</button><input id="premierNum" type="number" min="1" max="99" value="${+c.premierNum || 16}" aria-label="Numéro de la 1re cible">
+      <button data-act="step" data-k="premierNum" data-d="1" aria-label="Numéro suivant">+</button><span>${postes().map(p => `iPad ${p} : ${rangeOf(p)}`).join(' · ')}</span></div></div>
     <div class="card"><h3>Liens des iPad</h3><div class="chips">${postes().map(p => `<a class="btn" href="#juge-${p}" target="_blank" rel="noopener">iPad ${p}</a>`).join('')}</div>
       <p class="note">Ouvrez <b>…/biathlonscore/#juge-A</b>, <b>#juge-B</b>, <b>#juge-C</b>… sur chaque iPad.</p></div>
   </div>${finSeance(c)}<div class="two"><div class="postes">`;
   postes().forEach(p => {
     const lanes = lanesOf(p);
-    h += `<div class="card"><div class="cls-h"><h3>iPad ${p} · pas de tir ${p}</h3><button class="btn sm danger" data-act="clearPoste" data-p="${p}">Vider le poste</button></div><div class="mini">`;
+    h += `<div class="card"><div class="cls-h"><h3>iPad ${p} · cibles ${rangeOf(p)}</h3><button class="btn sm danger" data-act="clearPoste" data-p="${p}">Vider le poste</button></div><div class="mini">`;
     lanes.forEach((l, i) => {
-      if (!l.eleveId) { h += `<span>${i + 1}</span><span class="empty-msg">libre</span><span></span><span></span>`; return; }
+      if (!l.eleveId) { h += `<span>${numOf(p, i)}</span><span class="empty-msg">libre</span><span></span><span></span>`; return; }
       const hits = hitsCount(l);
       let sq = ''; for (let j = 0; j < 5; j++) sq += `<i class="${l.hits[j] === '1' ? 'hit' : ''}"></i>`;
-      h += `<span>${i + 1}</span><span><b>${esc(nameOf(l.eleveId, l.nom))}</b> <span class="empty-msg">S${l.serie}/${c.nbSeries}</span></span><span class="sq">${sq}</span>
+      h += `<span>${numOf(p, i)}</span><span><b>${esc(nameOf(l.eleveId, l.nom))}</b> <span class="empty-msg">S${l.serie}/${c.nbSeries}</span></span><span class="sq">${sq}</span>
         <span>${l.done ? tagScore(hits) : `<span class="empty-msg">${l.seq.length}/${c.tirsMax}</span>`}</span>`;
     });
     h += `</div></div>`;
@@ -727,12 +735,12 @@ function ficheView(id, all) {
       <text x="${x + bw / 2}" y="${6 + H - bh}" font-size="11" text-anchor="middle" fill="#0f1720" font-weight="700">${fmt1(a)}</text>`;
   });
   svg += `</svg>`;
-  const rows = list.slice().reverse().map(t => `<tr><td>${frDate(t.date)} ${hhmm(t.ts)}</td><td>${t.serie}/${t.nbSeries}</td><td>${tagScore(t.touches)}</td><td>${ratesOf(t)}${deduit(t) ? '*' : ''}</td><td>${t.poste}${t.couloir}</td><td>${esc(t.admin)}</td>
+  const rows = list.slice().reverse().map(t => `<tr><td>${frDate(t.date)} ${hhmm(t.ts)}</td><td>${t.serie}/${t.nbSeries}</td><td>${tagScore(t.touches)}</td><td>${ratesOf(t)}${deduit(t) ? '*' : ''}</td><td>${t.num || t.poste + t.couloir}</td><td>${esc(t.admin)}</td>
     <td><button class="btn sm danger" data-act="delTir" data-id="${t.id}">Supprimer</button></td></tr>`).join('');
   return `<div class="card"><div class="cls-h"><h3>${esc(e.prenom)} ${esc(e.nom)} · ${esc(e.classe)}</h3><button class="btn sm" data-act="fiche" data-id="">Fermer</button></div>
     <div class="kpis"><div><b>${s.n}</b><span>séries</span></div><div><b>${fmt1(s.avg)}</b><span>moyenne /5</span></div><div><b>${s.pct == null ? '—' : s.pct + '%'}</b><span>cibles blanchies</span></div><div><b>${s.prec == null ? '—' : s.prec + '%'}</b><span>réussite au tir</span></div><div><b>${s.tirs}</b><span>tirs</span></div><div><b>${s.m}</b><span>tirs ratés</span></div></div>
     <div class="fiche"><div>${days.length ? svg : '<p class="empty-msg">Pas encore de tir.</p>'}</div>
-    ${list.length ? `<div class="table-box" style="max-height:260px;overflow-y:auto"><table><thead><tr><th>Date</th><th>Série</th><th>Score</th><th>Ratés</th><th>Couloir</th><th>Admin</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}</div></div>`;
+    ${list.length ? `<div class="table-box" style="max-height:260px;overflow-y:auto"><table><thead><tr><th>Date</th><th>Série</th><th>Score</th><th>Ratés</th><th>Cible n°</th><th>Admin</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}</div></div>`;
 }
 
 function adminEleves(c) {
@@ -821,8 +829,8 @@ const ADMIN = {
     DB.update('config', { classe: d.v }); U.histClasse = null;
   },
   step(d) {
-    const c = cfg(), lim = { nbSeries: [1, 10], tirsMax: [5, 10], nbPostes: [1, MAX_POSTES], nbCouloirs: [1, MAX_COULOIRS] }[d.k];
-    const v = Math.min(lim[1], Math.max(lim[0], c[d.k] + (+d.d)));
+    const c = cfg(), lim = { nbSeries: [1, 10], tirsMax: [5, 10], nbPostes: [1, MAX_POSTES], nbCouloirs: [1, MAX_COULOIRS], premierNum: [1, 99] }[d.k];
+    const v = Math.min(lim[1], Math.max(lim[0], (+c[d.k] || lim[0]) + (+d.d)));
     if (v === c[d.k]) return toast(d.k === 'nbPostes' ? `Entre 1 et ${MAX_POSTES} pas de tir` : d.k === 'nbCouloirs' ? `Entre 1 et ${MAX_COULOIRS} couloirs par iPad` : 'Limite atteinte');
     /* réduction : vérifier qu'aucun tireur n'est sur un pas de tir ou un couloir qui disparaît */
     const upd = {};
@@ -982,14 +990,14 @@ function buildWorkbook(cls) {
 
   /* onglet Détail : une ligne par série */
   const wd = wb.addWorksheet('Détail des séries', { views: [{ state: 'frozen', ySplit: 1 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-  const dh = ['Date', 'Heure', 'Classe', 'Nom', 'Prénom', 'Série', 'Tirs', 'Réussis', 'Ratés', '% réussite', 'iPad', 'Couloir', 'Admin', 'Remarque'];
+  const dh = ['Date', 'Heure', 'Classe', 'Nom', 'Prénom', 'Série', 'Tirs', 'Réussis', 'Ratés', '% réussite', 'iPad', 'Cible n°', 'Admin', 'Remarque'];
   wd.columns = [11, 8, 8, 18, 14, 7, 7, 9, 7, 10, 6, 8, 10, 30].map(w => ({ width: w }));
   xlHeader(wd.addRow(dh));
   const det = all.filter(t => cls.includes(t.classe)).sort((a, b) => (a.classe || '').localeCompare(b.classe || '') || (a.ts || 0) - (b.ts || 0));
   det.forEach((t, k) => {
     const n = wd.rowCount + 1, row = wd.addRow([t.date ? new Date(t.date + 'T12:00:00') : null, t.ts ? hhmm(t.ts) : '', t.classe, t.nom, t.prenom, `${t.serie}/${t.nbSeries}`,
       tirsOf(t), t.touches || 0, ratesOf(t), { formula: `IF(G${n}>0,H${n}/G${n},"")`, result: pct(t.touches || 0, tirsOf(t)) },
-      t.poste, t.couloir, t.admin, deduit(t) ? `ratés non notés : ${ratesOf(t) - (t.manques || 0)} ajouté(s)` : '']);
+      t.poste, t.num || t.couloir, t.admin, deduit(t) ? `ratés non notés : ${ratesOf(t) - (t.manques || 0)} ajouté(s)` : '']);
     row.getCell(1).numFmt = 'dd/mm/yy'; row.getCell(10).numFmt = '0%';
     row.eachCell({ includeEmpty: true }, (c, col) => { if (col > dh.length) return; xlBorder(c); c.alignment = { horizontal: col === 4 || col === 5 || col === 14 ? 'left' : 'center' };
       if (k % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.zebra } }; });
@@ -1012,7 +1020,10 @@ $app.addEventListener('click', e => {
   const fn = JUGE[el.dataset.act] || ADMIN[el.dataset.act] || COMMON[el.dataset.act];
   if (fn) { fn(el.dataset); keepAwake(); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'impClasse') U.importClasse = e.target.value; });
+document.addEventListener('change', e => {
+  if (e.target.id === 'impClasse') U.importClasse = e.target.value;
+  if (e.target.id === 'premierNum') { const v = Math.min(99, Math.max(1, Math.round(+e.target.value) || 1)); DB.update('config', { premierNum: v }); }
+});
 
 start();
 </script>
