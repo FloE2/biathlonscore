@@ -1,6 +1,27 @@
 {
   "rules": {
-    ".read": "auth != null",
-    ".write": "auth != null"
+    ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === 'florianeude@gmail.com' || auth.token.email === 'cosperecemeric@gmail.com' || auth.token.email === 'familychenaubry@gmail.com')",
+    ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === 'florianeude@gmail.com' || auth.token.email === 'cosperecemeric@gmail.com' || auth.token.email === 'familychenaubry@gmail.com')",
+    "live": {
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[0-9]{6}$/) && root.child('session/code').val() === $code",
+        "postes": {
+          ".write": "auth != null && root.child('session/code').val() === $code"
+        },
+        "occupants": {
+          ".write": "auth != null && root.child('session/code').val() === $code"
+        },
+        "tirs": {
+          "$id": {
+            ".write": "auth != null && root.child('session/code').val() === $code && newData.exists() && newData.child('code').val() === $code && (!data.exists() || data.child('code').val() === $code)"
+          }
+        }
+      }
+    },
+    "tirs": {
+      "$id": {
+        ".write": "auth != null && newData.exists() && newData.child('code').val() === root.child('session/code').val() && (!data.exists() || data.child('code').val() === root.child('session/code').val())"
+      }
+    }
   }
 }

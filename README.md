@@ -31,7 +31,10 @@ Tant que `FIREBASE_CONFIG` vaut `null` dans `index.html`, l'appli tourne en **mo
 1. https://console.firebase.google.com → **Ajouter un projet** (ex. `biathlonscore`), Google Analytics inutile.
 2. **Build → Realtime Database → Créer une base**, emplacement **europe-west1 (Belgique)**, démarrer en mode verrouillé.
 3. Onglet **Règles** de la base : coller le contenu de `database.rules.json`, puis **Publier**.
-4. **Build → Authentication → Commencer → Anonyme → Activer**.
+4. **Build → Authentication → Commencer**, onglet **Mode de connexion** : activer **Google** et **Anonyme** (Anonyme = iPad et projection).
+5. **Authentication → Paramètres → Domaines autorisés** : ajouter `floe2.github.io`.
+
+Accès : le **PC admin** demande une connexion Google ; seuls les comptes listés dans `ADMIN_EMAILS` (index.html) **et** dans `database.rules.json` sont acceptés (Florian, Emeric, Benoit). Les **iPad** et la **projection** rejoignent la séance avec le **code à 6 chiffres** affiché sur le PC ; il change à chaque « Terminer la séance ». Un iPad ne voit que la séance en cours et ne peut qu'ajouter ou corriger des scores de cette séance.
 5. **Paramètres du projet (roue dentée) → Vos applications → Web `</>`** → enregistrer l'appli, copier l'objet `firebaseConfig`.
 6. Dans `index.html`, remplacer `const FIREBASE_CONFIG = null;` par `const FIREBASE_CONFIG = { …la config copiée… };` (avec la ligne `databaseURL`).
 

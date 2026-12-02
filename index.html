@@ -228,6 +228,17 @@ tr.moy td{background:var(--paper);border-top:2px solid var(--line)}
 .cls-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .cls-h h3{font-size:16px;color:var(--ink);letter-spacing:0;text-transform:none}
 .note{font-size:13px;color:var(--muted);margin:0}
+/* ---------- connexion Google et code de séance ---------- */
+.gate{max-width:560px;text-align:center}
+.gate .box{display:flex;flex-direction:column;gap:14px;align-items:center;padding:28px;border-radius:20px;background:var(--d-card);border:2px solid var(--d-line);width:100%}
+.gate .big-btn{height:54px;padding:0 26px;border-radius:12px;border:0;background:#fff;color:#1f2937;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:12px}
+.gate .big-btn.blue{background:var(--blue);color:#fff}
+.gate .lnk{background:none;border:0;color:var(--d-muted);text-decoration:underline;font-size:14px}
+.gate small{color:var(--d-muted);font-size:13px;line-height:1.5}
+.code-in{width:260px;height:72px;border-radius:14px;border:2px solid var(--d-line);background:var(--d-bg);color:#fff;text-align:center;font-family:var(--num);font-size:46px;letter-spacing:.25em}
+.code-big{font-family:var(--num);font-size:56px;font-weight:800;letter-spacing:.12em;line-height:1;color:#1d4ed8}
+.code-pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;background:#e6eefc;color:#1d4ed8;font-size:14px;font-weight:600}
+.code-pill b{font-family:var(--num);font-size:24px;letter-spacing:.08em}
 </style>
 </head>
 <body>
@@ -256,6 +267,8 @@ const FIREBASE_CONFIG = {
 };
 
 const ADMINS = ['Florian', 'Emeric', 'Benoit'];
+/* comptes Google autorisés à ouvrir le PC admin (même liste que dans database.rules.json) */
+const ADMIN_EMAILS = ['florianeude@gmail.com', 'cosperecemeric@gmail.com', 'familychenaubry@gmail.com'];
 const LETTRES = 'ABCDEFGH';
 const MAX_POSTES = 8, MAX_COULOIRS = 8;
 /* pas de tir actifs (1 iPad par pas de tir), réglés sur le PC */
@@ -290,7 +303,9 @@ const LocalDB = (() => {
     watch(path, cb) { const s = { path, cb }; subs.push(s); cb(get(tree(), path)); return () => subs.splice(subs.indexOf(s), 1); },
     set(path, v) { return write(t => put(t, path, v)); },
     update(path, obj) { return write(t => Object.keys(obj).forEach(k => put(t, path + '/' + k, obj[k]))); },
-    push(path, v) { const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); write(t => put(t, path + '/' + k, v)); return k; },
+    push(path, v) { const k = this.newKey(); write(t => put(t, path + '/' + k, v)); return k; },
+    newKey() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); },
+    multi(obj) { return write(t => Object.keys(obj).forEach(k => put(t, k, obj[k]))); },
     remove(path) { return write(t => put(t, path, null)); },
     claim(path, v) { return write(t => put(t, path, v)); },
     release(path) { return write(t => put(t, path, null)); },
@@ -303,10 +318,12 @@ function makeFireDB() {
   const fail = e => toast('Erreur d’enregistrement : ' + (e && e.message ? e.message : e));
   return {
     demo: false,
-    watch(path, cb) { const r = db.ref(path); const h = s => cb(s.val()); r.on('value', h, fail); return () => r.off('value', h); },
+    watch(path, cb) { const r = db.ref(path); const h = s => cb(s.val()); r.on('value', h, e => { if (!/permission/i.test(e && e.message)) fail(e); else cb(null); }); return () => r.off('value', h); },
     set(path, v) { return db.ref(path).set(v).catch(fail); },
     update(path, obj) { return db.ref(path).update(obj).catch(fail); },
     push(path, v) { const r = db.ref(path).push(); r.set(v).catch(fail); return r.key; },
+    newKey() { return db.ref('tirs').push().key; },
+    multi(obj) { return db.ref().update(obj).catch(fail); },
     remove(path) { return db.ref(path).remove().catch(fail); },
     /* occupation d'un pas de tir : libérée automatiquement si l'iPad se déconnecte */
     claim(path, v) { const r = db.ref(path); r.onDisconnect().remove(); return r.set(v).catch(fail); },
@@ -319,20 +336,38 @@ function makeFireDB() {
    État
    --------------------------------------------------------------------- */
 let DB = null;
-const S = { config: { ...DEFAULT_CONFIG }, eleves: {}, postes: {}, tirs: {}, occ: {}, connected: false, loaded: {} };
+const S = { config: { ...DEFAULT_CONFIG }, eleves: {}, postes: {}, tirs: {}, occ: {}, cycle: {}, jour: {}, liveOk: false, connected: false, loaded: {} };
+/* ROLE : 'owner' = PC admin connecté avec un compte Google autorisé (accès complet)
+          'guest' = iPad / projection qui a saisi le code de séance (accès limité à la séance en cours) */
+let ROLE = null, CODE = null;
+const AUTH = { user: null, state: 'loading' };
+let SUBS = [], LSUBS = [];
+const unsubAll = list => list.splice(0).forEach(f => { try { f(); } catch (e) { /* ignoré */ } });
+const LP = sub => `live/${CODE}/${sub}`;
+const CODE_KEY = 'biathlon-code';
+const savedCode = () => { try { return localStorage.getItem(CODE_KEY) || ''; } catch (e) { return ''; } };
+const saveCode = v => { try { v ? localStorage.setItem(CODE_KEY, v) : localStorage.removeItem(CODE_KEY); } catch (e) { /* ignoré */ } };
+const newCode = () => String(Math.floor(100000 + Math.random() * 900000));
+const fmtCode = c => c ? c.slice(0, 3) + ' ' + c.slice(3) : '';
+const isAdminMail = u => !!(u && !u.isAnonymous && ADMIN_EMAILS.includes(String(u.email || '').toLowerCase()));
 /* identifiant de cet appareil (un par onglet) pour qu'un pas de tir ne soit ouvert que sur un seul iPad */
 const DEV = (() => { try { let d = sessionStorage.getItem('biathlon-dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('biathlon-dev', d); } return d; } catch (e) { return Math.random().toString(36).slice(2, 10); } })();
 let claimed = null;
 const occOther = p => { const o = S.occ && S.occ[p]; return !!(o && o.dev && o.dev !== DEV); };
+let claiming = false;
 function ensureClaim() {
-  if (!DB || !S.loaded.occ || !S.connected) return;
-  if (claimed && (route.view !== 'juge' || route.poste !== claimed)) { const old = claimed; claimed = null; if (!occOther(old)) DB.release('occupants/' + old); return ensureClaim(); }
+  if (claiming) return; claiming = true;
+  try { ensureClaim0(); } finally { claiming = false; }
+}
+function ensureClaim0() {
+  if (!DB || !CODE || !S.loaded.occ || !S.connected) return;
+  if (claimed && (route.view !== 'juge' || route.poste !== claimed)) { const old = claimed; claimed = null; if (!occOther(old)) DB.release(LP('occupants/' + old)); return ensureClaim0(); }
   if (route.view !== 'juge' || !postes().includes(route.poste)) return;
   const p = route.poste, o = S.occ[p];
-  if (!o || (o.dev === DEV && claimed !== p)) { claimed = p; DB.claim('occupants/' + p, { dev: DEV, ts: Date.now() }); }
+  if (!o || (o.dev === DEV && claimed !== p)) { claimed = p; DB.claim(LP('occupants/' + p), { dev: DEV, ts: Date.now() }); }
   else if (o.dev !== DEV && claimed === p) claimed = null; /* un autre iPad a pris la main */
 }
-window.addEventListener('pagehide', () => { if (claimed && DB && !occOther(claimed)) DB.release('occupants/' + claimed); });
+window.addEventListener('pagehide', () => { if (claimed && DB && CODE && !occOther(claimed)) DB.release(LP('occupants/' + claimed)); });
 const U = { tab: 'seance', histClasse: null, histSeance: null, fiche: null, editId: null, picker: null, flash: {}, importClasse: '' };
 let route = { view: 'home' };
 
@@ -394,12 +429,13 @@ const deduit = t => (t.touches || 0) + (t.manques || 0) < 5;
    --------------------------------------------------------------------- */
 function parseRoute() {
   const h = location.hash.replace('#', '');
+  if (/^code-\d{6}$/.test(h)) { saveCode(h.slice(5)); history.replaceState(null, '', location.pathname + location.search); return { view: 'home', newCode: h.slice(5) }; }
   if (/^juge-[A-H]$/.test(h)) return { view: 'juge', poste: h.slice(5) };
   if (h === 'admin') return { view: 'admin' };
   if (h === 'projection') return { view: 'projection' };
   return { view: 'home' };
 }
-window.addEventListener('hashchange', () => { route = parseRoute(); U.picker = null; ensureClaim(); render(); if (route.view === 'juge') keepAwake(); });
+window.addEventListener('hashchange', () => { route = parseRoute(); U.picker = null; if (route.newCode && ROLE !== 'owner') guestCode(route.newCode); if (DB && !DB.demo && !AUTH.user && route.view !== 'admin') anonSignIn(); ensureClaim(); render(); if (route.view === 'juge') keepAwake(); });
 
 function banner(html, err) { const b = document.getElementById('banner'); b.className = html ? 'banner' + (err ? ' err' : '') : ''; b.innerHTML = html || ''; }
 
@@ -408,28 +444,101 @@ function start() {
   if (FIREBASE_CONFIG && window.firebase) {
     try {
       firebase.initializeApp(FIREBASE_CONFIG);
-      firebase.auth().signInAnonymously().catch(e => banner('Connexion Firebase impossible : activez « Anonyme » dans Authentication (voir README). ' + esc(e.message), true));
-      firebase.auth().onAuthStateChanged(u => { if (u && !DB) { DB = makeFireDB(); subscribe(); } });
-    } catch (e) { banner('Configuration Firebase invalide : ' + esc(e.message), true); DB = LocalDB; subscribe(); }
+      DB = makeFireDB();
+      DB.onConnected(c => { S.connected = c; if (!c) claimed = null; ensureClaim(); render(); });
+      firebase.auth().onAuthStateChanged(onAuth);
+    } catch (e) { banner('Configuration Firebase invalide : ' + esc(e.message), true); }
   } else {
     DB = LocalDB;
     banner('Mode démo : les données restent dans ce navigateur. Collez la configuration Firebase dans index.html pour relier iPad et PC.');
-    subscribe();
+    DB.onConnected(c => { S.connected = c; });
+    AUTH.user = { uid: 'demo', email: 'démo', displayName: 'Démo' };
+    becomeOwner();
   }
   render();
 }
+function releaseOld() {
+  const oc = claimed, old = CODE, mine = oc && old && !occOther(oc);
+  claimed = null;
+  return () => { if (mine) DB.release(`live/${old}/occupants/${oc}`); };
+}
+function resetData() {
+  unsubAll(SUBS); unsubAll(LSUBS);
+  const rel = releaseOld(); ROLE = null; CODE = null; if (DB) rel();
+  Object.assign(S, { config: {}, eleves: {}, postes: {}, tirs: {}, occ: {}, cycle: {}, jour: {}, liveOk: false, loaded: {} });
+  computeNames();
+}
+function anonSignIn() {
+  firebase.auth().signInAnonymously().catch(e => banner('Connexion Firebase impossible : activez « Anonyme » dans Authentication (voir README). ' + esc(e.message), true));
+}
+/* connexion : Google pour le PC admin (comptes autorisés), anonyme + code pour les iPad et la projection */
+function onAuth(u) {
+  resetData(); AUTH.user = u || null;
+  if (!u) { AUTH.state = 'signin'; if (route.view !== 'admin') anonSignIn(); return render(); }
+  if (isAdminMail(u)) { becomeOwner(); return render(); }
+  AUTH.state = u.isAnonymous ? 'signin' : 'denied';
+  guestCode(savedCode()); render();
+}
 
-function subscribe() {
-  DB.onConnected(c => { S.connected = c; if (!c) claimed = null; ensureClaim(); render(); });
-  DB.watch('occupants', v => { S.occ = v || {}; S.loaded.occ = true; ensureClaim(); render(); });
-  DB.watch('config', v => { S.config = v || {}; S.loaded.config = true; ensureClaim(); render(); });
-  DB.watch('eleves', v => { S.eleves = v || {}; computeNames(); S.loaded.eleves = true; render(); });
-  DB.watch('postes', v => { S.postes = v || {}; render(); });
-  DB.watch('tirs', v => {
+/* ---- PC admin : toutes les données ---- */
+function becomeOwner() {
+  unsubAll(LSUBS); const rel = releaseOld(); CODE = null; rel();
+  Object.assign(S, { config: {}, eleves: {}, postes: {}, tirs: {}, occ: {}, cycle: {}, jour: {}, liveOk: false, loaded: {} });
+  ROLE = 'owner'; AUTH.state = 'ok';
+  DB.multi({ postes: null, occupants: null }); /* anciens emplacements (avant le code de séance) */
+  SUBS.push(DB.watch('config', v => { S.config = v || {}; S.loaded.config = true; ensureClaim(); schedulePublish(); render(); }));
+  SUBS.push(DB.watch('eleves', v => { S.eleves = v || {}; computeNames(); S.loaded.eleves = true; schedulePublish(); render(); }));
+  SUBS.push(DB.watch('tirs', v => {
     const old = S.tirs || {}; S.tirs = v || {};
     if (S.loaded.tirs) Object.entries(S.tirs).forEach(([k, t]) => { if (!old[k] || old[k].touches !== t.touches || old[k].eleveId !== t.eleveId) flash(t.eleveId); });
-    S.loaded.tirs = true; render();
+    S.loaded.tirs = true; schedulePublish(); render();
+  }));
+  SUBS.push(DB.watch('session', v => {
+    const code = v && v.code;
+    if (!code) { DB.set('session', { code: newCode() }); return; }
+    if (code !== CODE) ownerLive(code);
+  }));
+}
+function ownerLive(code) {
+  unsubAll(LSUBS);
+  const rel = releaseOld(); CODE = code; rel();
+  S.postes = {}; S.occ = {}; S.loaded.occ = false; S.liveOk = true;
+  LSUBS.push(DB.watch(LP('postes'), v => { S.postes = v || {}; render(); }));
+  LSUBS.push(DB.watch(LP('occupants'), v => { S.occ = v || {}; S.loaded.occ = true; ensureClaim(); render(); }));
+  schedulePublish(); render();
+}
+/* le PC admin publie la séance en cours pour les iPad : réglages, élèves de la classe, séries déjà faites */
+let pubTimer = null; const lastPub = {};
+function schedulePublish() { clearTimeout(pubTimer); pubTimer = setTimeout(publishLive, 250); }
+function publishLive() {
+  if (ROLE !== 'owner' || !CODE || !['config', 'eleves', 'tirs'].every(k => S.loaded[k])) return;
+  const c = cfg();
+  const conf = { admin: c.admin || '', classe: c.classe || '', nbSeries: c.nbSeries, tirsMax: c.tirsMax, nbPostes: c.nbPostes, nbCouloirs: c.nbCouloirs, premierNum: c.premierNum };
+  const el = {}; if (c.classe) elevesOf(c.classe).forEach(e => { el[e.id] = { nom: e.nom || '', prenom: e.prenom || '', classe: e.classe }; });
+  const cyc = {}, jour = {}, d0 = today();
+  Object.values(S.tirs || {}).forEach(t => { if (c.classe && t.classe === c.classe && t.code !== CODE) { cyc[t.eleveId] = (cyc[t.eleveId] || 0) + 1; if (t.date === d0) jour[t.eleveId] = (jour[t.eleveId] || 0) + 1; } });
+  [['config', conf], ['eleves', el], ['cycle', cyc], ['jour', jour]].forEach(([k, v]) => {
+    const j = JSON.stringify(v);
+    if (lastPub[CODE + k] !== j) { lastPub[CODE + k] = j; DB.set(LP(k), Object.keys(v).length ? v : null); }
   });
+}
+/* ---- iPad / projection : uniquement la séance du code ---- */
+function guestCode(code) {
+  unsubAll(LSUBS);
+  const rel = releaseOld(); ROLE = 'guest';
+  CODE = /^\d{6}$/.test(code || '') ? code : null; rel();
+  Object.assign(S, { config: {}, eleves: {}, postes: {}, tirs: {}, occ: {}, cycle: {}, jour: {}, liveOk: false });
+  S.loaded = {};
+  if (!CODE) return render();
+  const w = (sub, fn) => LSUBS.push(DB.watch(LP(sub), fn));
+  w('config', v => { S.config = v || {}; S.liveOk = !!v; S.loaded.config = true; ensureClaim(); render(); });
+  w('eleves', v => { S.eleves = v || {}; computeNames(); S.loaded.eleves = true; render(); });
+  w('postes', v => { S.postes = v || {}; render(); });
+  w('occupants', v => { S.occ = v || {}; S.loaded.occ = true; ensureClaim(); render(); });
+  w('tirs', v => { S.tirs = v || {}; render(); });
+  w('cycle', v => { S.cycle = v || {}; render(); });
+  w('jour', v => { S.jour = v || {}; render(); });
+  render();
 }
 function flash(id) { U.flash[id] = Date.now(); setTimeout(() => { delete U.flash[id]; render(); }, 2600); }
 
@@ -442,10 +551,17 @@ function render() {
     const a = document.activeElement;
     if (a && $app.contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.type !== 'file') { renderPending = true; return; }
     renderPending = false;
-    if (route.view === 'juge') $app.innerHTML = viewJuge();
-    else if (route.view === 'admin') $app.innerHTML = viewAdmin();
-    else if (route.view === 'projection') $app.innerHTML = viewProjection();
-    else $app.innerHTML = viewHome();
+    let v = route.view, html;
+    if (!DB) html = gate('Chargement…', '');
+    else if (v === 'admin') { if (ROLE === 'owner' && S.loaded.config) html = viewAdmin(); else html = viewLogin(); }
+    else if (ROLE === 'owner' && !CODE) html = gate('Chargement…', '');
+    else if (ROLE === 'guest' && (!CODE || (S.loaded.config && !S.liveOk))) html = viewCode();
+    else if (ROLE === 'guest' && !S.loaded.config) html = gate('Connexion à la séance…', '');
+    else if (!ROLE) html = gate('Connexion…', '');
+    else if (v === 'juge') html = viewJuge();
+    else if (v === 'projection') html = viewProjection();
+    else html = viewHome();
+    $app.innerHTML = html;
   });
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (renderPending) render(); }, 0));
@@ -453,14 +569,32 @@ document.addEventListener('focusout', () => setTimeout(() => { if (renderPending
 /* ---------------------------------------------------------------------
    ACCUEIL
    --------------------------------------------------------------------- */
+const gIcon = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+function gate(title, body) { return `<div class="home"><div class="gate"><h1>${title}</h1></div>${body ? `<div class="gate"><div class="box">${body}</div></div>` : ''}</div>`; }
+function viewLogin() {
+  const u = AUTH.user, mail = u && !u.isAnonymous ? esc(u.email || '') : '';
+  if (AUTH.state === 'denied') return gate('ACCÈS RÉSERVÉ', `<p>Le compte <b>${mail}</b> n’est pas autorisé.</p>
+    <small>Seuls les comptes Google des professeurs (Florian, Emeric, Benoit) ouvrent le PC admin. Les iPad et la projection n’ont besoin que du code de séance.</small>
+    <button class="big-btn" data-act="signOut">Changer de compte</button><a class="lnk" href="#">Retour à l’accueil</a>`);
+  return gate('BIATHLON SCORE · ADMIN', `<p>PC admin</p>
+    <button class="big-btn" data-act="googleSignIn">${gIcon} Se connecter avec Google</button>
+    <small>Comptes autorisés : Florian, Emeric, Benoit. Les iPad juges et la projection n’ont pas besoin de compte : ils utilisent le code de séance affiché sur le PC.</small><a class="lnk" href="#">Retour à l’accueil</a>`);
+}
+function viewCode() {
+  const bad = CODE && S.loaded.config && !S.liveOk;
+  return gate('BIATHLON SCORE', `<p>${bad ? 'Ce code ne correspond plus à une séance ouverte. Saisissez le nouveau code affiché sur le PC.' : 'Saisissez le code de séance affiché sur le PC admin'}</p>
+    <input id="codeIn" class="code-in" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000000" aria-label="Code de séance">
+    <button class="big-btn blue" data-act="setCode">Rejoindre la séance</button>
+    <a class="lnk" href="#admin">PC admin (professeurs)</a>`);
+}
 function viewHome() {
   const c = cfg();
   return `<div class="home">
     <h1>BIATHLON SCORE · EPS</h1>
-    <p>Choisissez l’écran de cet appareil</p>
+    <p>${c.classe ? 'Classe ' + esc(c.classe) + ' · ' : ''}Choisissez l’écran de cet appareil${ROLE === 'guest' ? ` · séance ${fmtCode(CODE)} <button class="lnk" data-act="changeCode" style="background:none;border:0;color:var(--d-muted);text-decoration:underline">changer</button>` : ''}</p>
     <div class="home-grid">
       ${postes().map(p => `<a href="#juge-${p}" class="${occOther(p) ? 'busy' : ''}"><b>iPad ${p}</b><span>${occOther(p) ? 'Déjà ouvert sur un autre iPad' : 'Cibles ' + rangeOf(p)}</span></a>`).join('')}
-      <a href="#admin"><b>PC admin</b><span>Réglages de séance, historique, élèves</span></a>
+      <a href="#admin"><b>PC admin</b><span>Professeurs : connexion Google</span></a>
       <a href="#projection"><b>Projection</b><span>Scores des ${c.nbPostes} pas de tir en direct, écran géant</span></a>
     </div>
   </div>`;
@@ -533,6 +667,8 @@ function pickerView(c) {
   Object.values(S.postes || {}).forEach(po => Object.values((po && po.lanes) || {}).forEach(l => { if (l && l.eleveId) used[l.eleveId] = true; }));
   /* séries déjà faites : aujourd'hui (gros chiffre) et sur tout le cycle */
   const day = {}, cycle = {}, d0 = today();
+  Object.entries(S.cycle || {}).forEach(([id, n]) => { cycle[id] = n; });
+  if (ROLE === 'guest') Object.entries(S.jour || {}).forEach(([id, n]) => { day[id] = n; });
   Object.values(S.tirs || {}).forEach(t => { cycle[t.eleveId] = (cycle[t.eleveId] || 0) + 1; if (t.date === d0) day[t.eleveId] = (day[t.eleveId] || 0) + 1; });
   const list = elevesOf(c.classe).sort((a, b) => (day[a.id] || 0) - (day[b.id] || 0) || (a.prenom || '').localeCompare(b.prenom || '', 'fr'));
   const items = list.length ? list.map(e => { const n = day[e.id] || 0;
@@ -546,19 +682,25 @@ function pickerView(c) {
 }
 
 /* actions juge */
-const lanePath = i => `postes/${route.poste}/lanes/${i}`;
+const lanePath = i => LP(`postes/${route.poste}/lanes/${i}`);
 function saveLane(i, l) { DB.set(lanePath(i), l && l.eleveId ? l : null); }
 function tirRecord(l, i) {
   const c = cfg(), e = S.eleves[l.eleveId] || {}, hits = hitsCount(l);
-  return { eleveId: l.eleveId, nom: e.nom || l.nom || '', prenom: e.prenom || '', classe: e.classe || c.classe || '',
+  return { code: CODE, eleveId: l.eleveId, nom: e.nom || l.nom || '', prenom: e.prenom || '', classe: e.classe || c.classe || '',
     poste: route.poste, couloir: i + 1, num: numOf(route.poste, i), serie: l.serie, nbSeries: c.nbSeries, touches: hits, manques: l.manques || 0,
     tirs: l.seq.length, seq: l.seq, tirsMax: c.tirsMax, admin: c.admin || '' };
+}
+/* un score part à la fois dans l'historique (tirs/) et dans la séance en direct (live/<code>/tirs) */
+function tirWrite(id, fields) {
+  const u = {};
+  Object.entries(fields).forEach(([k, v]) => { u[`tirs/${id}/${k}`] = v; u[LP(`tirs/${id}/${k}`)] = v; });
+  return DB.multi(u);
 }
 function finishLane(i, l) {
   l.done = true;
   const rec = tirRecord(l, i);
-  if (l.tirId) DB.update('tirs/' + l.tirId, rec);
-  else { rec.ts = Date.now(); rec.date = today(); l.tirId = DB.push('tirs', rec); }
+  if (!l.tirId) { rec.ts = Date.now(); rec.date = today(); l.tirId = DB.newKey(); }
+  tirWrite(l.tirId, rec);
   saveLane(i, l);
 }
 /* tap simple = touchée, double tap (< 350 ms) sur la même cible = ratée */
@@ -575,7 +717,7 @@ function flushPend() { if (!PEND) return; clearTimeout(PEND.t); const p = PEND; 
 const JUGE = {
   takeover() {
     if (!confirm('L’autre iPad ne pourra plus saisir sur ces cibles. Prendre la main sur cet iPad ?')) return;
-    claimed = route.poste; DB.claim('occupants/' + route.poste, { dev: DEV, ts: Date.now() });
+    claimed = route.poste; DB.claim(LP('occupants/' + route.poste), { dev: DEV, ts: Date.now() });
   },
   pick(d) { U.picker = +d.i; render(); },
   closePicker() { U.picker = null; render(); },
@@ -586,7 +728,7 @@ const JUGE = {
     if (!l.eleveId) saveLane(i, { eleveId: d.id, nom: nameOf(d.id), serie: 1, hits: '00000', seq: '', manques: 0, done: false, tirId: null });
     else {
       l.eleveId = d.id; l.nom = nameOf(d.id);
-      if (l.done && l.tirId) DB.update('tirs/' + l.tirId, { eleveId: d.id, nom: e.nom, prenom: e.prenom, classe: e.classe });
+      if (l.done && l.tirId) tirWrite(l.tirId, { code: CODE, eleveId: d.id, nom: e.nom, prenom: e.prenom, classe: e.classe });
       saveLane(i, l);
     }
     render();
@@ -676,7 +818,9 @@ function viewAdmin() {
   let h = `<div class="admin"><div class="a-top"><h1>Biathlon score · Admin</h1>
     <div class="who">Qui gère la séance ?<div class="chips">${ADMINS.map(a => `<button class="chip ${c.admin === a ? 'on' : ''}" data-act="setAdmin" data-v="${a}">${a}</button>`).join('')}</div></div>
     <div class="who"><span class="dot ${S.connected ? '' : 'off'}"></span>${DB && DB.demo ? 'Mode démo' : (S.connected ? 'En ligne' : 'Hors ligne')}</div>
+    <span class="code-pill" title="Code à saisir sur les iPad">Code iPad <b>${fmtCode(CODE)}</b></span>
     <a class="btn" href="#projection" target="_blank" rel="noopener">Ouvrir la projection</a>
+    ${DB && DB.demo ? '' : `<button class="btn sm" data-act="signOut" title="${esc(AUTH.user && AUTH.user.email)}">Déconnexion</button>`}
     <div class="tabs">${tabs}</div></div><div class="a-main">`;
   if (U.tab === 'seance') h += adminSeance(c);
   else if (U.tab === 'histo') h += adminHisto(c);
@@ -704,8 +848,9 @@ function adminSeance(c) {
     <div class="card hl"><h3>Numéro de la 1re cible</h3><div class="stepper">
       <button data-act="step" data-k="premierNum" data-d="-1" aria-label="Numéro précédent">−</button><input id="premierNum" type="number" min="1" max="99" value="${+c.premierNum || 16}" aria-label="Numéro de la 1re cible">
       <button data-act="step" data-k="premierNum" data-d="1" aria-label="Numéro suivant">+</button><span>${postes().map(p => `iPad ${p} : ${rangeOf(p)}`).join(' · ')}</span></div></div>
-    <div class="card"><h3>Liens des iPad</h3><div class="chips">${postes().map(p => `<a class="btn" href="#juge-${p}" target="_blank" rel="noopener" title="${S.occ[p] ? 'ouvert sur un iPad' : 'libre'}">${S.occ[p] ? '🟢' : '⚪'} iPad ${p}</a>`).join('')}</div>
-      <p class="note">Ouvrez <b>…/biathlonscore/#juge-A</b>, <b>#juge-B</b>, <b>#juge-C</b>… sur chaque iPad.</p></div>
+    <div class="card hl"><h3>Code de la séance pour les iPad</h3><div class="code-big">${fmtCode(CODE)}</div>
+      <p class="note">Sur chaque iPad : ouvrir <b>${esc(location.origin + location.pathname)}</b>, saisir ce code puis choisir iPad A, B… Lien direct : <b>${esc(location.origin + location.pathname)}#code-${CODE}</b>. Le code change à chaque « Terminer la séance ».</p>
+      <div class="chips">${postes().map(p => `<a class="btn" href="#juge-${p}" target="_blank" rel="noopener" title="${S.occ[p] ? 'ouvert sur un iPad' : 'libre'}">${S.occ[p] ? '🟢' : '⚪'} iPad ${p}</a>`).join('')}</div></div>
   </div>${finSeance(c)}<div class="two"><div class="postes">`;
   postes().forEach(p => {
     const lanes = lanesOf(p);
@@ -736,7 +881,7 @@ function finSeance(c) {
     <button class="btn primary" data-act="endSeance">Terminer la séance</button></div>
     <p class="note" style="font-size:14px;color:var(--ink)"><b>${nSeries}</b> série(s) enregistrée(s) · <b>${els.length - absents.length}</b> / ${els.length} élèves ont tiré.</p>
     ${absents.length && absents.length < els.length ? `<p class="note">Pas encore tiré : ${absents.map(e => esc(nameOf(e.id))).join(', ')}</p>` : ''}
-    <p class="note">Les scores sont enregistrés dans l’historique au fur et à mesure. « Terminer la séance » libère tous les iPad ; la prochaine séance repartira de zéro sur les iPad et s’ajoutera à l’historique du cycle.</p></div>`;
+    <p class="note">Les scores sont enregistrés dans l’historique au fur et à mesure. « Terminer la séance » libère tous les iPad et change le code : la prochaine séance repartira de zéro sur les iPad (nouveau code) et s’ajoutera à l’historique du cycle.</p></div>`;
 }
 
 function adminHisto(c) {
@@ -906,7 +1051,7 @@ const ADMIN = {
     const c = cfg(); if (c.classe === d.v) return;
     const busy = postes().some(p => lanesOf(p).some(l => l.eleveId));
     if (busy && !confirm('Des tireurs sont encore sur les iPad. Vider tous les pas de tir et passer en ' + d.v + ' ?')) return;
-    if (busy) DB.remove('postes');
+    if (busy) DB.remove(LP('postes'));
     DB.update('config', { classe: d.v }); U.histClasse = null;
   },
   step(d) {
@@ -918,12 +1063,12 @@ const ADMIN = {
     if (d.k === 'nbPostes' && v < c.nbPostes) {
       const p = LETTRES[v], busy = lanesOf(p).filter(l => l.eleveId).length;
       if (busy && !confirm(`${busy} tireur(s) sur le pas de tir ${p}. Le retirer quand même ? (les scores déjà envoyés sont conservés)`)) return;
-      upd['postes/' + p] = null;
+      upd[LP('postes/' + p)] = null;
     }
     if (d.k === 'nbCouloirs' && v < c.nbCouloirs) {
       const busy = postes().filter(p => lanesOf(p)[v].eleveId);
       if (busy.length && !confirm(`Le couloir ${v + 1} est occupé (iPad ${busy.join(', ')}). Le retirer quand même ? (les scores déjà envoyés sont conservés)`)) return;
-      postes().forEach(p => { upd[`postes/${p}/lanes/${v}`] = null; });
+      postes().forEach(p => { upd[LP(`postes/${p}/lanes/${v}`)] = null; });
     }
     Object.keys(upd).forEach(k => DB.remove(k));
     DB.update('config', { [d.k]: v });
@@ -931,19 +1076,19 @@ const ADMIN = {
   endSeance() {
     const open = postes().reduce((n, p) => n + lanesOf(p).filter(l => l.eleveId && !l.done && (hitsCount(l) + l.manques) > 0).length, 0);
     const msg = open ? open + ' tireur(s) ont une série commencée mais pas terminée : elle ne sera pas enregistrée.\n\nTerminer quand même la séance ?' : 'Terminer la séance ? Tous les iPad seront libérés. Tous les scores restent dans l’historique.';
-    if (!confirm(msg)) return;
-    DB.remove('postes'); toast('Séance terminée : scores archivés dans l’historique du cycle');
+    if (!confirm(msg + '\n\nUn nouveau code iPad sera créé pour la prochaine séance.')) return;
+    DB.multi({ ['live/' + CODE]: null, 'session/code': newCode() }); toast('Séance terminée : scores archivés, nouveau code iPad pour la prochaine séance');
   },
-  clearPoste(d) { if (confirm('Retirer tous les tireurs de l’iPad ' + d.p + ' ? (les scores déjà envoyés sont conservés)')) DB.remove('postes/' + d.p); },
+  clearPoste(d) { if (confirm('Retirer tous les tireurs de l’iPad ' + d.p + ' ? (les scores déjà envoyés sont conservés)')) DB.remove(LP('postes/' + d.p)); },
   histClasse(d) { U.histClasse = d.v; U.histSeance = null; U.fiche = null; render(); },
   histSeance(d) { U.histSeance = d.d || null; U.fiche = null; render(); },
   fiche(d) { U.fiche = d.id || null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   delSeance(d) {
     const ids = tirsList().filter(t => t.classe === d.v && t.date === d.d).map(t => t.id);
     if (!ids.length || !confirm(`Supprimer définitivement la séance du ${frDate(d.d)} en ${d.v} (${ids.length} série(s)) ?\n\nCette action ne peut pas être annulée.`)) return;
-    const upd = {}; ids.forEach(id => { upd[id] = null; }); DB.update('tirs', upd); U.fiche = null; U.histSeance = null; toast('Séance du ' + frDate(d.d) + ' supprimée');
+    const upd = {}; ids.forEach(id => { upd['tirs/' + id] = null; upd[LP('tirs/' + id)] = null; }); DB.multi(upd); U.fiche = null; U.histSeance = null; toast('Séance du ' + frDate(d.d) + ' supprimée');
   },
-  delTir(d) { if (confirm('Supprimer définitivement ce score ?')) DB.remove('tirs/' + d.id); },
+  delTir(d) { if (confirm('Supprimer définitivement ce score ?')) DB.multi({ ['tirs/' + d.id]: null, [LP('tirs/' + d.id)]: null }); },
   editEleve(d) { U.editId = d.id || null; render(); },
   saveEleve(d) {
     const nom = document.getElementById('edNom').value.trim(), prenom = document.getElementById('edPrenom').value.trim(), classe = document.getElementById('edClasse').value.trim().toUpperCase();
@@ -1090,6 +1235,17 @@ function buildWorkbook(cls) {
 }
 
 const COMMON = {
+  googleSignIn() {
+    const pr = new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
+    firebase.auth().signInWithPopup(pr).catch(e => { if (/popup/i.test(e.code || '')) firebase.auth().signInWithRedirect(pr); else toast('Connexion Google impossible : ' + e.message); });
+  },
+  signOut() { firebase.auth().signOut(); },
+  setCode() {
+    const v = (document.getElementById('codeIn').value || '').replace(/\D/g, '');
+    if (v.length !== 6) return toast('Le code fait 6 chiffres');
+    document.activeElement.blur(); saveCode(v); guestCode(v);
+  },
+  changeCode() { saveCode(''); guestCode(''); },
   fullscreen() { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); }
 };
 
@@ -1102,6 +1258,7 @@ $app.addEventListener('click', e => {
   const fn = JUGE[el.dataset.act] || ADMIN[el.dataset.act] || COMMON[el.dataset.act];
   if (fn) { fn(el.dataset); keepAwake(); }
 });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'codeIn') COMMON.setCode(); });
 document.addEventListener('change', e => {
   if (e.target.id === 'impClasse') U.importClasse = e.target.value;
   if (e.target.id === 'premierNum') { const v = Math.min(99, Math.max(1, Math.round(+e.target.value) || 1)); DB.update('config', { premierNum: v }); }
