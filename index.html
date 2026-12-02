@@ -239,6 +239,24 @@ tr.moy td{background:var(--paper);border-top:2px solid var(--line)}
 .code-big{font-family:var(--num);font-size:56px;font-weight:800;letter-spacing:.12em;line-height:1;color:#1d4ed8}
 .code-pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;background:#e6eefc;color:#1d4ed8;font-size:14px;font-weight:600}
 .code-pill b{font-family:var(--num);font-size:24px;letter-spacing:.08em}
+/* ---------- challenge ---------- */
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:16px}
+.ch-card h3{font-size:17px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.pds{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:8px;margin-top:6px}
+.pd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0}
+.pd-who b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.pd-who span{font-size:12px;color:var(--muted)}
+.pd-val{font-family:var(--num);font-size:30px;font-weight:800;line-height:1.1;margin-top:4px}
+.pd-sub{font-size:12px;color:var(--muted);margin-bottom:6px}
+.pd-step{width:100%;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-family:var(--num);font-size:34px;font-weight:800;color:#fff}
+.pd.p1 .pd-step{height:120px;background:linear-gradient(#f5c542,#d4a017)}
+.pd.p2 .pd-step{height:88px;background:linear-gradient(#cfd6de,#9aa5b1)}
+.pd.p3 .pd-step{height:64px;background:linear-gradient(#e0a370,#b9733f)}
+.pd.p1 .pd-val{color:#b7860b}
+.pd.empty .pd-step{opacity:.25}
+.pd-rest{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:14px}
+.pd-rest b{display:inline-block;width:22px;color:var(--muted)}
+.pd-rest i{font-style:normal;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -813,7 +831,7 @@ const tirsList = () => Object.entries(S.tirs || {}).map(([id, t]) => ({ id, ...t
 
 function viewAdmin() {
   const c = cfg();
-  const tabs = [['seance', 'Séance'], ['histo', 'Historique'], ['eleves', 'Élèves'], ['export', 'Export']]
+  const tabs = [['seance', 'Séance'], ['histo', 'Historique'], ['challenge', 'Challenge 🏆'], ['eleves', 'Élèves'], ['export', 'Export']]
     .map(([k, t]) => `<button class="tab ${U.tab === k ? 'on' : ''}" data-act="tab" data-k="${k}">${t}</button>`).join('');
   let h = `<div class="admin"><div class="a-top"><h1>Biathlon score · Admin</h1>
     <div class="who">Qui gère la séance ?<div class="chips">${ADMINS.map(a => `<button class="chip ${c.admin === a ? 'on' : ''}" data-act="setAdmin" data-v="${a}">${a}</button>`).join('')}</div></div>
@@ -824,6 +842,7 @@ function viewAdmin() {
     <div class="tabs">${tabs}</div></div><div class="a-main">`;
   if (U.tab === 'seance') h += adminSeance(c);
   else if (U.tab === 'histo') h += adminHisto(c);
+  else if (U.tab === 'challenge') h += adminChallenge();
   else if (U.tab === 'eleves') h += adminEleves(c);
   else h += adminExport(c);
   return h + `</div></div>`;
@@ -882,6 +901,41 @@ function finSeance(c) {
     <p class="note" style="font-size:14px;color:var(--ink)"><b>${nSeries}</b> série(s) enregistrée(s) · <b>${els.length - absents.length}</b> / ${els.length} élèves ont tiré.</p>
     ${absents.length && absents.length < els.length ? `<p class="note">Pas encore tiré : ${absents.map(e => esc(nameOf(e.id))).join(', ')}</p>` : ''}
     <p class="note">Les scores sont enregistrés dans l’historique au fur et à mesure. « Terminer la séance » libère tous les iPad et change le code : la prochaine séance repartira de zéro sur les iPad (nouveau code) et s’ajoutera à l’historique du cycle.</p></div>`;
+}
+
+/* ---------- challenge : podiums entre élèves ---------- */
+const CH_MIN = 5; /* séries minimum pour entrer au classement des meilleurs tireurs */
+function podium(title, rule, rows, val, sub) {
+  const top = rows.slice(0, 3), rest = rows.slice(3, 6), place = ['p2', 'p1', 'p3'], idx = [1, 0, 2];
+  const box = k => { const r = top[k]; return r ? `<div class="pd ${place[idx.indexOf(k)]}"><div class="pd-who"><b>${esc(r.nom)}</b><span>${esc(r.classe)}</span></div>
+      <div class="pd-val">${val(r)}</div><div class="pd-sub">${sub(r)}</div><div class="pd-step">${k + 1}</div></div>` : `<div class="pd ${place[idx.indexOf(k)]} empty"><div class="pd-step">${k + 1}</div></div>`; };
+  return `<div class="card ch-card"><h3>${title}</h3><p class="note">${rule}</p>
+    ${rows.length ? `<div class="pds">${idx.map(box).join('')}</div>
+    ${rest.length ? `<div class="pd-rest">${rest.map((r, k) => `<span><b>${k + 4}</b> ${esc(r.nom)} <i>${esc(r.classe)}</i> · ${val(r)}</span>`).join('')}</div>` : ''}`
+    : '<p class="empty-msg">Pas encore assez de séries pour ce classement.</p>'}</div>`;
+}
+function adminChallenge() {
+  const cls = classes(), f = cls.includes(U.chCl) ? U.chCl : '';
+  const by = {};
+  tirsList().filter(t => t.eleveId && (!f || t.classe === f)).forEach(t => { (by[t.eleveId] = by[t.eleveId] || []).push(t); });
+  const rows = Object.entries(by).map(([id, l]) => {
+    const e = S.eleves[id] || l[0], s = statsOf(l), dates = [...new Set(l.map(t => t.date))].sort();
+    const per = dates.map(d => statsOf(l.filter(t => t.date === d)).prec);
+    let run = 0, best = 0; l.forEach(t => { run = t.touches >= 5 ? run + 1 : 0; best = Math.max(best, run); });
+    return { id, nom: `${e.prenom || ''} ${e.nom || ''}`.trim(), classe: e.classe || '', n: s.n, prec: s.prec, first: per[0], last: per[per.length - 1],
+      prog: dates.length > 1 ? per[per.length - 1] - per[0] : null, streak: best, n5: l.filter(t => t.touches >= 5).length };
+  });
+  const sign = v => (v > 0 ? '+' : '') + v;
+  const tireurs = rows.filter(r => r.n >= CH_MIN && r.prec != null).sort((a, b) => b.prec - a.prec || b.n - a.n);
+  const prog = rows.filter(r => r.prog != null).sort((a, b) => b.prog - a.prog || b.last - a.last);
+  const serie = rows.filter(r => r.streak > 0).sort((a, b) => b.streak - a.streak || b.n5 - a.n5);
+  return `<div class="card"><div class="cls-h"><div class="chips"><button class="chip ${!f ? 'on' : ''}" data-act="chCl" data-v="">Tous les élèves</button>${cls.map(k => `<button class="chip ${f === k ? 'on' : ''}" data-act="chCl" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+    <button class="btn" data-act="fullscreen">Plein écran (vidéoprojecteur)</button></div></div>
+    <div class="ch-grid">
+    ${podium('🎯 Meilleurs tireurs', `% de réussite au tir sur tout le cycle (au moins ${CH_MIN} séries).`, tireurs, r => r.prec + ' %', r => r.n + ' séries')}
+    ${podium('📈 Meilleure progression', 'Écart de réussite entre la 1re et la dernière séance de l’élève (au moins 2 séances).', prog, r => sign(r.prog) + ' pts', r => `${r.first} % → ${r.last} %`)}
+    ${podium('🔥 Plus longue série de 5/5', 'Nombre de cartons pleins (5/5) d’affilée, sans une série ratée entre deux.', serie, r => r.streak + ' × 5/5', r => r.n5 + ' carton(s) plein(s) au total')}
+    </div>`;
 }
 
 function adminHisto(c) {
@@ -1081,6 +1135,7 @@ const ADMIN = {
   },
   clearPoste(d) { if (confirm('Retirer tous les tireurs de l’iPad ' + d.p + ' ? (les scores déjà envoyés sont conservés)')) DB.remove(LP('postes/' + d.p)); },
   histClasse(d) { U.histClasse = d.v; U.histSeance = null; U.fiche = null; render(); },
+  chCl(d) { U.chCl = d.v; render(); },
   histSeance(d) { U.histSeance = d.d || null; U.fiche = null; render(); },
   fiche(d) { U.fiche = d.id || null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   delSeance(d) {
