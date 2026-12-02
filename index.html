@@ -207,6 +207,14 @@ tr.click:hover td{background:#f3f7ff}
 tr.flash td{background:#fff3c4}
 .last{display:flex;gap:3px;flex-wrap:wrap}
 .last .tag{min-width:24px;height:24px}
+.s-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.s-tab{display:flex;flex-direction:column;align-items:flex-start;padding:8px 16px;border-radius:12px;border:1px solid #c9d3de;background:#fff;color:var(--ink);font-size:15px;font-weight:700;line-height:1.2}
+.s-tab small{font-size:12px;font-weight:500;color:var(--muted)}
+.s-tab.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.s-tab.on small{color:#dbe6ff}
+.pc{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:700;color:#0f1720}
+.th-d{font-weight:500;text-transform:none;letter-spacing:0}
+tr.moy td{background:var(--paper);border-top:2px solid var(--line)}
 .table-box{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
 .fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media (max-width:1000px){.fiche{grid-template-columns:1fr}}
@@ -325,7 +333,7 @@ function ensureClaim() {
   else if (o.dev !== DEV && claimed === p) claimed = null; /* un autre iPad a pris la main */
 }
 window.addEventListener('pagehide', () => { if (claimed && DB && !occOther(claimed)) DB.release('occupants/' + claimed); });
-const U = { tab: 'seance', histClasse: null, fiche: null, editId: null, picker: null, flash: {}, importClasse: '' };
+const U = { tab: 'seance', histClasse: null, histSeance: null, fiche: null, editId: null, picker: null, flash: {}, importClasse: '' };
 let route = { view: 'home' };
 
 const $app = document.getElementById('app');
@@ -733,25 +741,65 @@ function finSeance(c) {
 
 function adminHisto(c) {
   const cls = classes(); const cl = U.histClasse || c.classe || cls[0] || '';
-  const all = tirsList();
+  const all = tirsList(), ofCl = all.filter(t => t.classe === cl);
+  const seances = {};
+  ofCl.forEach(t => { const s = seances[t.date] = seances[t.date] || { n: 0, el: {}, admins: {} }; s.n++; s.el[t.eleveId] = 1; if (t.admin) s.admins[t.admin] = 1; });
+  const dates = Object.keys(seances).sort(); /* ordre chronologique : S1 = 1re séance */
+  if (U.histSeance && !seances[U.histSeance]) U.histSeance = null;
+  const sel = U.histSeance;
   let h = `<div class="cls-h"><div class="chips">${cls.map(k => `<button class="chip ${cl === k ? 'on' : ''}" data-act="histClasse" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
     <span class="empty-msg">Cliquez sur un élève pour voir sa progression</span></div>`;
-  const seances = {};
-  all.filter(t => t.classe === cl).forEach(t => { const s = seances[t.date] = seances[t.date] || { n: 0, el: {}, admins: {} }; s.n++; s.el[t.eleveId] = 1; if (t.admin) s.admins[t.admin] = 1; });
-  const dates = Object.keys(seances).sort().reverse();
-  if (dates.length) h += `<div class="card"><h3>Séances de la ${esc(cl)}</h3><div class="table-box"><table><thead><tr><th>Date</th><th>Séries</th><th>Élèves</th><th>Admin</th><th></th></tr></thead><tbody>
-    ${dates.map(d => `<tr><td><b>${frDate(d)}</b></td><td>${seances[d].n}</td><td>${Object.keys(seances[d].el).length}</td><td>${esc(Object.keys(seances[d].admins).join(', '))}</td>
-      <td style="text-align:right"><button class="btn sm danger" data-act="delSeance" data-v="${esc(cl)}" data-d="${d}">Supprimer cette séance</button></td></tr>`).join('')}</tbody></table></div></div>`;
+  if (dates.length) h += `<div class="s-tabs"><button class="s-tab ${!sel ? 'on' : ''}" data-act="histSeance" data-d="">Cycle complet<small>${dates.length} séance${dates.length > 1 ? 's' : ''}</small></button>
+    ${dates.map((d, k) => `<button class="s-tab ${sel === d ? 'on' : ''}" data-act="histSeance" data-d="${d}">S${k + 1}<small>${frDate(d)}</small></button>`).join('')}</div>`;
   if (U.fiche && S.eleves[U.fiche]) h += ficheView(U.fiche, all);
-  const rows = elevesOf(cl).map(e => {
-    const list = all.filter(t => t.eleveId === e.id), s = statsOf(list);
-    return `<tr class="click ${U.flash[e.id] ? 'flash' : ''}" data-act="fiche" data-id="${e.id}"><td><b>${esc(e.nom)}</b> ${esc(e.prenom)}</td><td>${s.n || '—'}</td><td>${s.n ? s.tirs : '—'}</td><td>${s.n ? s.t : '—'}</td><td>${s.n ? s.m + (s.ded ? '*' : '') : '—'}</td><td><b>${s.prec == null ? '—' : s.prec + ' %'}</b></td><td>${fmt1(s.avg)}</td>
-      <td><div class="last">${list.slice(-15).map(t => tagScore(t.touches)).join('')}</div></td></tr>`;
+  const els = elevesOf(cl);
+  const pctCell = v => v == null ? '<td>—</td>' : `<td><span class="pc" style="background:${pcBg(v)}">${v} %</span></td>`;
+  const cells = s => `<td>${s.n || '—'}</td><td>${s.n ? s.tirs : '—'}</td><td>${s.n ? s.t : '—'}</td><td>${s.n ? s.m + (s.ded ? '*' : '') : '—'}</td><td><b>${s.prec == null ? '—' : s.prec + ' %'}</b></td><td>${fmt1(s.avg)}</td>`;
+  const foot = (list, extra) => { const s = statsOf(list); return `<tfoot><tr class="moy"><td><b>Classe</b></td>${cells(s)}${extra}</tr></tfoot>`; };
+  const note = `<p class="note">Réussite au tir = réussis ÷ tirs. Une série compte au moins 5 tirs : * = l’élève a noté ses réussites sans ses échecs, les tirs manquants sont comptés ratés (3 touchées ⇒ 2 ratés).</p>`;
+  const head = `<th>Élève</th><th>Séries</th><th>Tirs</th><th>Réussis</th><th>Ratés</th><th>Réussite au tir</th><th>Moy. /5</th>`;
+
+  if (sel) { /* ---- une séance ---- */
+    const k = dates.indexOf(sel), se = seances[sel], day = ofCl.filter(t => t.date === sel);
+    h += `<div class="card"><div class="cls-h"><h3>Séance ${k + 1} · ${frDate(sel)} · ${esc(cl)}</h3>
+      <button class="btn sm danger" data-act="delSeance" data-v="${esc(cl)}" data-d="${sel}">Supprimer cette séance</button></div>
+      <p class="note">${se.n} série(s) · ${Object.keys(se.el).length} élève(s) · admin : ${esc(Object.keys(se.admins).join(', ') || '—')}${k > 0 ? ` · la colonne « Écart » compare avec la séance ${k} (${frDate(dates[k - 1])})` : ''}</p></div>`;
+    const prev = k > 0 ? ofCl.filter(t => t.date === dates[k - 1]) : null;
+    const rows = els.map(e => {
+      const list = day.filter(t => t.eleveId === e.id), s = statsOf(list);
+      const p = prev ? statsOf(prev.filter(t => t.eleveId === e.id)).prec : null;
+      return `<tr class="click ${U.flash[e.id] ? 'flash' : ''}" data-act="fiche" data-id="${e.id}"><td><b>${esc(e.nom)}</b> ${esc(e.prenom)}</td>${cells(s)}${prev ? evoCell(p, s.prec) : ''}
+        <td><div class="last">${list.map(t => tagScore(t.touches)).join('') || '<span class="empty-msg">absent</span>'}</div></td></tr>`;
+    }).join('');
+    h += `<div class="table-box"><table><thead><tr>${head}${prev ? '<th>Écart</th>' : ''}<th>Séries du jour</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="9" class="empty-msg">Aucun élève dans cette classe.</td></tr>`}</tbody>${rows ? foot(day, (prev ? evoCell(statsOf(prev).prec, statsOf(day).prec) : '') + '<td></td>') : ''}</table></div>${note}`;
+    return h;
+  }
+
+  /* ---- cycle complet ---- */
+  if (!dates.length) return h + `<p class="empty-msg">Aucune séance enregistrée pour la ${esc(cl)}.</p>`;
+  h += `<div class="card"><h3>Séances de la ${esc(cl)}</h3><div class="table-box"><table><thead><tr><th>Séance</th><th>Date</th><th>Séries</th><th>Élèves</th><th>Réussite au tir</th><th>Admin</th></tr></thead><tbody>
+    ${dates.map((d, k) => { const s = statsOf(ofCl.filter(t => t.date === d)); return `<tr class="click" data-act="histSeance" data-d="${d}"><td><b>S${k + 1}</b></td><td>${frDate(d)}</td><td>${seances[d].n}</td><td>${Object.keys(seances[d].el).length}</td>${pctCell(s.prec)}<td>${esc(Object.keys(seances[d].admins).join(', '))}</td></tr>`; }).join('')}
+    </tbody></table></div><p class="note" style="margin-top:8px">Cliquez sur une séance (ou sur un onglet S1, S2…) pour voir le détail de ce jour-là et la supprimer si besoin.</p></div>`;
+  const rows = els.map(e => {
+    const list = ofCl.filter(t => t.eleveId === e.id), s = statsOf(list);
+    const per = dates.map(d => statsOf(list.filter(t => t.date === d)).prec);
+    const done = per.filter(v => v != null);
+    return `<tr class="click ${U.flash[e.id] ? 'flash' : ''}" data-act="fiche" data-id="${e.id}"><td><b>${esc(e.nom)}</b> ${esc(e.prenom)}</td>${cells(s)}
+      ${per.map(pctCell).join('')}${evoCell(done.length > 1 ? done[0] : null, done.length > 1 ? done[done.length - 1] : null)}</tr>`;
   }).join('');
-  h += `<div class="table-box"><table><thead><tr><th>Élève</th><th>Séries</th><th>Tirs</th><th>Réussis</th><th>Ratés</th><th>Réussite au tir</th><th>Moy. /5</th><th>Dernières séries</th></tr></thead>
-    <tbody>${rows || `<tr><td colspan="8" class="empty-msg">Aucun élève dans cette classe.</td></tr>`}</tbody></table></div>
-    <p class="note">Réussite au tir = réussis ÷ tirs. Une série compte au moins 5 tirs : * = l’élève a noté ses réussites sans ses échecs, les tirs manquants sont comptés ratés (3 touchées ⇒ 2 ratés).</p>`;
+  const clPer = dates.map(d => statsOf(ofCl.filter(t => t.date === d)).prec);
+  h += `<div class="table-box"><table><thead><tr>${head}${dates.map((d, k) => `<th title="${frDate(d)}">S${k + 1}<br><span class="th-d">${frDate(d)}</span></th>`).join('')}<th>Évolution</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="${8 + dates.length}" class="empty-msg">Aucun élève dans cette classe.</td></tr>`}</tbody>
+    ${rows ? foot(ofCl, clPer.map(pctCell).join('') + evoCell(dates.length > 1 ? clPer[0] : null, dates.length > 1 ? clPer[clPer.length - 1] : null)) : ''}</table></div>
+    <p class="note">S1, S2… = % de réussite au tir à chaque séance. Évolution = dernière séance où l’élève a tiré − sa 1re séance (en points de %).</p>${note}`;
   return h;
+}
+const pcBg = v => v >= 80 ? '#d7f5df' : v >= 60 ? '#e9f7cf' : v >= 40 ? '#fff1bf' : '#ffd9d4';
+function evoCell(a, b) {
+  if (a == null || b == null) return '<td>—</td>';
+  const d = b - a, col = d > 0 ? '#15803d' : d < 0 ? '#c62828' : '#4a5868';
+  return `<td><b style="color:${col}">${d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= '}${d}</b></td>`;
 }
 
 function ficheView(id, all) {
@@ -887,12 +935,13 @@ const ADMIN = {
     DB.remove('postes'); toast('Séance terminée : scores archivés dans l’historique du cycle');
   },
   clearPoste(d) { if (confirm('Retirer tous les tireurs de l’iPad ' + d.p + ' ? (les scores déjà envoyés sont conservés)')) DB.remove('postes/' + d.p); },
-  histClasse(d) { U.histClasse = d.v; U.fiche = null; render(); },
+  histClasse(d) { U.histClasse = d.v; U.histSeance = null; U.fiche = null; render(); },
+  histSeance(d) { U.histSeance = d.d || null; U.fiche = null; render(); },
   fiche(d) { U.fiche = d.id || null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   delSeance(d) {
     const ids = tirsList().filter(t => t.classe === d.v && t.date === d.d).map(t => t.id);
     if (!ids.length || !confirm(`Supprimer définitivement la séance du ${frDate(d.d)} en ${d.v} (${ids.length} série(s)) ?\n\nCette action ne peut pas être annulée.`)) return;
-    const upd = {}; ids.forEach(id => { upd[id] = null; }); DB.update('tirs', upd); U.fiche = null; toast('Séance du ' + frDate(d.d) + ' supprimée');
+    const upd = {}; ids.forEach(id => { upd[id] = null; }); DB.update('tirs', upd); U.fiche = null; U.histSeance = null; toast('Séance du ' + frDate(d.d) + ' supprimée');
   },
   delTir(d) { if (confirm('Supprimer définitivement ce score ?')) DB.remove('tirs/' + d.id); },
   editEleve(d) { U.editId = d.id || null; render(); },
