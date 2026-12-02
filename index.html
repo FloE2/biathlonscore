@@ -246,7 +246,7 @@ tr.moy td{background:var(--paper);border-top:2px solid var(--line)}
 .pd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0}
 .pd-who b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
 .pd-who span{font-size:12px;color:var(--muted)}
-.pd-val{font-family:var(--num);font-size:30px;font-weight:800;line-height:1.1;margin-top:4px}
+.pd-val{white-space:nowrap;font-family:var(--num);font-size:26px;font-weight:800;line-height:1.1;margin-top:4px}
 .pd-sub{font-size:12px;color:var(--muted);margin-bottom:6px}
 .pd-step{width:100%;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-family:var(--num);font-size:34px;font-weight:800;color:#fff}
 .pd.p1 .pd-step{height:120px;background:linear-gradient(#f5c542,#d4a017)}
@@ -923,18 +923,33 @@ function adminChallenge() {
     const per = dates.map(d => statsOf(l.filter(t => t.date === d)).prec);
     let run = 0, best = 0; l.forEach(t => { run = t.touches >= 5 ? run + 1 : 0; best = Math.max(best, run); });
     return { id, nom: `${e.prenom || ''} ${e.nom || ''}`.trim(), classe: e.classe || '', n: s.n, prec: s.prec, first: per[0], last: per[per.length - 1],
-      prog: dates.length > 1 ? per[per.length - 1] - per[0] : null, streak: best, n5: l.filter(t => t.touches >= 5).length };
+      prog: dates.length > 1 ? per[per.length - 1] - per[0] : null, streak: best, n5: l.filter(t => t.touches >= 5).length, n45: l.filter(t => t.touches >= 4).length };
   });
   const sign = v => (v > 0 ? '+' : '') + v;
   const tireurs = rows.filter(r => r.n >= CH_MIN && r.prec != null).sort((a, b) => b.prec - a.prec || b.n - a.n);
+  const regul = rows.filter(r => r.n >= CH_MIN).map(r => ({ ...r, reg: Math.round(r.n45 / r.n * 100) })).sort((a, b) => b.reg - a.reg || b.n - a.n);
   const prog = rows.filter(r => r.prog != null).sort((a, b) => b.prog - a.prog || b.last - a.last);
   const serie = rows.filter(r => r.streak > 0).sort((a, b) => b.streak - a.streak || b.n5 - a.n5);
+  const pleins = rows.filter(r => r.n5 > 0).sort((a, b) => b.n5 - a.n5 || b.prec - a.prec);
+  /* roi de la séance : la dernière séance (de la classe choisie, ou de toutes) */
+  const lastDate = Object.values(by).flat().reduce((m, t) => t.date > m ? t.date : m, '');
+  const roi = Object.entries(by).map(([id, l]) => { const d = l.filter(t => t.date === lastDate), st = statsOf(d), e = S.eleves[id] || l[0];
+    return { nom: `${e.prenom || ''} ${e.nom || ''}`.trim(), classe: e.classe || '', n: st.n, prec: st.prec, n5: d.filter(t => t.touches >= 5).length }; })
+    .filter(r => r.n >= 2 && r.prec != null).sort((a, b) => b.prec - a.prec || b.n5 - a.n5 || b.n - a.n);
+  /* classe championne : toujours toutes les classes */
+  const champ = cls.map(k => { const l = tirsList().filter(t => t.classe === k), st = statsOf(l);
+    return { nom: 'Classe ' + k, classe: new Set(l.map(t => t.eleveId)).size + ' tireurs', n: st.n, prec: st.prec }; })
+    .filter(r => r.n >= CH_MIN && r.prec != null).sort((a, b) => b.prec - a.prec || b.n - a.n);
   return `<div class="card"><div class="cls-h"><div class="chips"><button class="chip ${!f ? 'on' : ''}" data-act="chCl" data-v="">Tous les élèves</button>${cls.map(k => `<button class="chip ${f === k ? 'on' : ''}" data-act="chCl" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
     <button class="btn" data-act="fullscreen">Plein écran (vidéoprojecteur)</button></div></div>
     <div class="ch-grid">
-    ${podium('🎯 Meilleurs tireurs', `% de réussite au tir sur tout le cycle (au moins ${CH_MIN} séries).`, tireurs, r => r.prec + ' %', r => r.n + ' séries')}
-    ${podium('📈 Meilleure progression', 'Écart de réussite entre la 1re et la dernière séance de l’élève (au moins 2 séances).', prog, r => sign(r.prog) + ' pts', r => `${r.first} % → ${r.last} %`)}
-    ${podium('🔥 Plus longue série de 5/5', 'Nombre de cartons pleins (5/5) d’affilée, sans une série ratée entre deux.', serie, r => r.streak + ' × 5/5', r => r.n5 + ' carton(s) plein(s) au total')}
+    ${podium('🎯 Meilleurs tireurs', `Ceux qui touchent le plus de cibles sur tout le cycle : % de cibles touchées (au moins ${CH_MIN} séries).`, tireurs, r => r.prec + ' %', r => r.n + ' séries')}
+    ${podium('🧱 Le plus régulier', `Ceux qui ne craquent jamais : % de séries à 4/5 ou 5/5. Le meilleur tireur peut alterner 5/5 et 1/5 ; le plus régulier fait 4 ou 5 presque à chaque fois (au moins ${CH_MIN} séries).`, regul, r => r.reg + ' %', r => `${r.n45} séries à 4 ou 5 sur ${r.n}`)}
+    ${podium('📈 Meilleure progression', 'Ceux qui ont le plus progressé : écart entre leur 1re et leur dernière séance (au moins 2 séances).', prog, r => sign(r.prog) + ' pts', r => `${r.first} % → ${r.last} %`)}
+    ${podium(`👑 Roi de la séance${lastDate ? ' · ' + frDate(lastDate) : ''}`, 'Le meilleur % de cibles touchées au dernier cours seulement : tout le monde repart à zéro à chaque séance (au moins 2 séries ce jour-là).', roi, r => r.prec + ' %', r => r.n + ' séries · ' + r.n5 + ' × 5/5')}
+    ${podium('🔥 Plus longue série de 5/5', 'Le plus de cartons pleins d’affilée, sans une seule série ratée entre deux.', serie, r => r.streak + ' × 5/5', r => r.n5 + ' carton(s) plein(s) au total')}
+    ${podium('💯 Le plus de cartons pleins', 'Le nombre total de séries à 5/5 sur tout le cycle.', pleins, r => r.n5 + ' × 5/5', r => r.n + ' séries · ' + r.prec + ' %')}
+    ${podium('🏆 Classe championne', `Toutes les classes s’affrontent : % de cibles touchées par toute la classe sur le cycle.`, champ, r => r.prec + ' %', r => r.n + ' séries')}
     </div>`;
 }
 
